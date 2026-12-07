@@ -19,6 +19,7 @@
 #include <unordered_map>
 
 #include "../mem_writes.h"
+#include "../../skylands/coreinit/file_ops.h"
 #include "../packs.h"
 #include "../runtime.h"
 #include "../savestate.h"
@@ -347,33 +348,32 @@ HLE(coreinit, FSSetPosFile) {
     ret(c, f && fseek(f, arg(c, 3), SEEK_SET) == 0 ? FS_OK : FS_ACCESS_ERROR);
 }
 
-// Trap Team references both stream-position APIs. The result pointer is a
-// big-endian guest u32; truncation uses the current stream position.
-// ABI reference: devkitPro/wut include/coreinit/filesystem.h.
+// Trap Team file APIs: synchronous host I/O, cursor updated by WithPos.
+// ABI/seek semantics checked against Fractal coreinit_FS.cpp and iosu_fsa.cpp.
+namespace {
+bool fs_guest_range(uint32_t addr, uint32_t bytes) {
+    auto in = [&](uint32_t lo, uint64_t hi) {
+        return addr >= lo && uint64_t(addr) + bytes <= hi;
+    };
+    return in(mem::kMem2Start, mem::kMem2End) ||
+           in(mem::kRuntimeStart, mem::kRuntimeEnd) ||
+           in(mem::kMem1, uint64_t(mem::kMem1) + mem::kMem1Size) ||
+           in(mem::kFgBucket, uint64_t(mem::kFgBucket) + mem::kFgBucketSize);
+}
+}
 HLE(coreinit, FSGetPosFile) {
     const uint32_t out = arg(c, 3);
-    auto in = [&](uint32_t lo, uint64_t hi) {
-        return out >= lo && uint64_t(out) + 4 <= hi;
-    };
-    if (!in(mem::kMem2Start, mem::kMem2End) &&
-        !in(mem::kRuntimeStart, mem::kRuntimeEnd) &&
-        !in(mem::kMem1, uint64_t(mem::kMem1) + mem::kMem1Size) &&
-        !in(mem::kFgBucket, uint64_t(mem::kFgBucket) + mem::kFgBucketSize)) {
-        ret(c, FS_ACCESS_ERROR);
-        return;
-    }
+    if (!fs_guest_range(out, 4)) { ret(c, FS_ACCESS_ERROR); return; }
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     auto it = g_files.find(arg(c, 2));
-    if (it == g_files.end()) { ret(c, FS_ACCESS_ERROR); return; }
-    const auto pos = ftello(it->second.f);
-    if (pos < 0 || uint64_t(pos) > 0xffffffffULL) {
+    uint32_t pos = 0;
+    if (it == g_files.end() || !skylands::fs::position(it->second.f, pos)) {
         ret(c, FS_ACCESS_ERROR);
         return;
     }
-    st32(out, uint32_t(pos));
+    st32(out, pos);
     ret(c, FS_OK);
 }
-
 HLE(coreinit, FSTruncateFile) {
     BlockingScope b;
     std::lock_guard<std::mutex> lk(g_fs_mutex);
@@ -383,13 +383,39 @@ HLE(coreinit, FSTruncateFile) {
         ret(c, FS_ACCESS_ERROR);
         return;
     }
-    FILE* f = it->second.f;
-    const auto pos = ftello(f);
-    if (pos < 0 || fflush(f) != 0 || ftruncate(fileno(f), pos) != 0) {
+    ret(c, skylands::fs::truncate_here(it->second.f) ? FS_OK : FS_ACCESS_ERROR);
+}
+HLE(coreinit, FSReadFileWithPos) {
+    const uint32_t dst = arg(c, 2), size = arg(c, 3), count = arg(c, 4);
+    uint32_t bytes = 0, done = 0;
+    if (!skylands::fs::transfer_size(size, count, bytes) ||
+        (bytes && !fs_guest_range(dst, bytes))) { ret(c, FS_ACCESS_ERROR); return; }
+    BlockingScope b;
+    std::lock_guard<std::mutex> lk(g_fs_mutex);
+    auto it = g_files.find(arg(c, 6));
+    if (it == g_files.end() || it->second.mode.find_first_of("r+") == std::string::npos) {
         ret(c, FS_ACCESS_ERROR);
         return;
     }
-    ret(c, FS_OK);
+    if (bytes) ss::prepare_host_write(dst, bytes);
+    const auto result = skylands::fs::read_at(it->second.f, bytes ? mem::ptr(dst) : nullptr,
+                                             arg(c, 5), size, bytes, done);
+    if (done) memw::mark(dst, done);
+    ret(c, result);
+}
+HLE(coreinit, FSWriteFileWithPos) {
+    const uint32_t src = arg(c, 2), size = arg(c, 3), count = arg(c, 4);
+    uint32_t bytes = 0;
+    if (!skylands::fs::transfer_size(size, count, bytes) ||
+        (bytes && !fs_guest_range(src, bytes))) { ret(c, FS_ACCESS_ERROR); return; }
+    BlockingScope b;
+    std::lock_guard<std::mutex> lk(g_fs_mutex);
+    auto it = g_files.find(arg(c, 6));
+    // POSIX append streams ignore seeks for writes. Refuse until guest append semantics are verified.
+    if (it == g_files.end() || it->second.mode.find_first_of("w+") == std::string::npos ||
+        it->second.mode.find('a') != std::string::npos) { ret(c, FS_ACCESS_ERROR); return; }
+    ret(c, skylands::fs::write_at(it->second.f, bytes ? mem::ptr(src) : nullptr,
+                                  arg(c, 5), size, bytes));
 }
 
 HLE(coreinit, FSGetStat) { ret(c, stat_path(mem::read_cstr(arg(c, 2)), arg(c, 3))); }

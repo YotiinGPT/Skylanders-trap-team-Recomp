@@ -28,3 +28,7 @@ jobs:
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -pthread -fsanitize=undefined runtime/skylands/coreinit/test_atomic64.cpp -o /tmp/skylands-atomic64-test
           /tmp/skylands-atomic64-test
+      - name: Test coreinit file position and truncation
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=undefined runtime/skylands/coreinit/test_file_ops.cpp -o /tmp/skylands-fs-test
+          /tmp/skylands-fs-test
