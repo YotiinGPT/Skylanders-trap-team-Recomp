@@ -1,0 +1,1757 @@
+[
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "DCFlushRange"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "DCFlushRangeNoSync"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "DCZeroRange"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSAddClient"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSCloseDir"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSCloseFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSDelClient"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSGetLastError"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSGetLastErrorCodeForViewer"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSGetPosFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSGetStatFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSInit"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSInitCmdBlock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSMakeDir"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSOpenDir"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSOpenFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSReadDir"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSReadFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSReadFileWithPos"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSRemove"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSRename"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSSetPosFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSSetStateChangeNotification"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSShutdown"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSTruncateFile"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "FSWriteFileWithPos"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "IMDisableDim"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "IMEnableDim"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "IMIsDimEnabled"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MCP_Close"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MCP_GetSysProdSettings"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MCP_Open"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMAllocFromExpHeapEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMAllocFromFrmHeapEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMCreateExpHeapEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMDestroyExpHeap"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMFreeToExpHeap"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMFreeToFrmHeap"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMGetAllocatableSizeForExpHeapEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMGetAllocatableSizeForFrmHeapEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMGetBaseHeapHandle"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "MEMGetSizeForMBlockExpHeap"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSAcquireSpinLock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSAddAtomic64"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSAndAtomic64"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSBlockMove"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSBlockSet"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSBlockThreadsOnExit"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSCompareAndSwapAtomic64"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSConsoleWrite"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSCreateThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSDetachThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSDynLoad_Acquire"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSDynLoad_FindExport"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSDynLoad_Release"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSDynLoad_SetAllocator"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSEnableForegroundExit"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSEnableHomeButtonMenu"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSFastMutex_Init"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSFastMutex_Lock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSFastMutex_TryLock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSFastMutex_Unlock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetConsoleType"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetCoreId"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetCurrentThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetSemaphoreCount"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetSystemInfo"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetThreadPriority"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetThreadSpecific"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetTick"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSGetTime"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitCond"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitEvent"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitEventEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitMutex"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitSemaphore"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitSemaphoreEx"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSInitSpinLock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSIsDebuggerInitialized"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSIsDebuggerPresent"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSIsHomeButtonMenuEnabled"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSIsThreadTerminated"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSJoinThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSLockMutex"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSOrAtomic64"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSPanic"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSReleaseSpinLock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSReport"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSResetEvent"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSResumeThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSavesDone_ReadyToRelease"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSetThreadAffinity"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSetThreadName"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSetThreadPriority"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSetThreadSpecific"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSignalCond"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSignalEvent"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSignalEventAll"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSignalSemaphore"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSSleepTicks"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSTicksToCalendarTime"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSTryLockMutex"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSTryWaitSemaphore"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSUnlockMutex"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSWaitCond"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSWaitEvent"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSWaitEventWithTimeout"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSWaitSemaphore"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "OSYieldThread"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "UCClose"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "UCOpen"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "UCReadSysConfig"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "_Exit"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__gh_errno_ptr"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__gh_set_errno"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghsLock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghsUnlock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_flock_destroy"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_flock_file"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_flock_ptr"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_funlock_file"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_mtx_dst"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_mtx_init"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_mtx_lock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "__ghs_mtx_unlock"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "exit"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "memcpy"
+  },
+  {
+    "kind": "f",
+    "library": "coreinit",
+    "name": "memset"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "MEMAllocFromDefaultHeapEx"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "MEMFreeToDefaultHeap"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "__atexit_cleanup"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "__cpp_exception_cleanup_ptr"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "__cpp_exception_init_ptr"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "__gh_FOPEN_MAX"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "__stdio_cleanup"
+  },
+  {
+    "kind": "d",
+    "library": "coreinit",
+    "name": "_iob"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDAddClient"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDDecodeError"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDDelClient"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDGetDescriptor"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDRead"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDSetIdle"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDSetProtocol"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDSetReport"
+  },
+  {
+    "kind": "f",
+    "library": "nsyshid",
+    "name": "HIDWrite"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "accept"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "bind"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "connect"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "gethostbyname"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "getsockopt"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "inet_aton"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "inet_ntoa"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "listen"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "ntohl"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "ntohs"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "recv"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "recvfrom"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "select"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "send"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "sendto"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "setsockopt"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "socket"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "socket_lib_finish"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "socket_lib_init"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "socketclose"
+  },
+  {
+    "kind": "f",
+    "library": "nsysnet",
+    "name": "socketlasterr"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2BeginDisplayListEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcColorBufferAuxInfo"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcDRCSize"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcDepthBufferHiZInfo"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcFetchShaderSizeEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcSurfaceSizeAndAlignment"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CalcTVSize"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ClearColor"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ClearDepthStencilEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ConvertDepthBufferToTextureSurface"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CopyColorBufferToScanBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CopyDisplayList"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2CopySurface"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2DirectCallDisplayList"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2DrawDone"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2DrawEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2DrawIndexedEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2EndDisplayList"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ExpandAAColorBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ExpandDepthBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2Flush"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetDisplayListWriteStatus"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetLastSubmittedTimeStamp"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetRetiredTimeStamp"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetSurfaceFormatBits"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetSwapStatus"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetSystemTVAspectRatio"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2GetSystemTVScanMode"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2Init"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitColorBufferRegs"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitDepthBufferHiZEnable"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitDepthBufferRegs"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitFetchShaderEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSampler"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerBorderType"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerClamping"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerDepthCompare"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerLOD"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerXYFilter"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitSamplerZMFilter"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2InitTextureRegs"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2Invalidate"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2QueryBegin"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2QueryEnd"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2QueryGetOcclusionResult"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2ResolveAAColorBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetAlphaTest"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetAlphaToMask"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetAttribBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetBlendConstantColor"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetBlendControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetClearDepthStencil"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetColorBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetColorControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetContextState"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDRCBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDRCEnable"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDRCGamma"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDRCScale"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDepthBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDepthOnlyControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetDepthStencilControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetEventCallback"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetFetchShader"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetLineWidth"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetMaxTessellationLevel"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetMinTessellationLevel"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPixelSampler"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPixelSamplerBorderColor"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPixelShader"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPixelTexture"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPixelUniformReg"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPointLimits"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPointSize"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPolygonControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPolygonOffset"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetPrimitiveRestartIndex"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetRasterizerClipControl"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetScissor"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetShaderModeEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetStencilMask"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetStreamOutEnable"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetSwapInterval"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTVBuffer"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTVEnable"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTVGamma"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTVScale"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTargetChannelMasks"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetTessellation"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetVertexSampler"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetVertexSamplerBorderColor"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetVertexShader"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetVertexTexture"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetVertexUniformReg"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetViewport"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SetupContextStateEx"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2Shutdown"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2SwapScanBuffers"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2TempGetGPUVersion"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2WaitForVsync"
+  },
+  {
+    "kind": "f",
+    "library": "gx2",
+    "name": "GX2WaitTimeStamp"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIDrawDoneRelease"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIInit"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIProcessMessages"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIRegisterBackgroundCallback"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIRegisterCallback"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIRegisterCallbackCore"
+  },
+  {
+    "kind": "f",
+    "library": "proc_ui",
+    "name": "ProcUIShutdown"
+  },
+  {
+    "kind": "f",
+    "library": "snd_user",
+    "name": "AXFXMultiChReverbShutdown"
+  },
+  {
+    "kind": "f",
+    "library": "snd_user",
+    "name": "AXFXSetHooks"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXAcquireVoice"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXFreeVoice"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXGetDeviceMode"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXGetVoiceOffsets"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXInit"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXIsInit"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXIsVoiceRunning"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXQuit"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXRegisterAuxCallback"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXRegisterDeviceFinalMixCallback"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXRegisterExceedCallback"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetDRCVSMode"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetDefaultMixerSelect"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetDeviceUpsampleStage"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetMaxVoices"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceAdpcm"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceAdpcmLoop"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceCurrentOffset"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceDeviceMix"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceEndOffset"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceLoop"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceOffsets"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceSrc"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceSrcRatio"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceSrcType"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceState"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceType"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXSetVoiceVe"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXVoiceBegin"
+  },
+  {
+    "kind": "f",
+    "library": "snd_core",
+    "name": "AXVoiceEnd"
+  },
+  {
+    "kind": "f",
+    "library": "sysapp",
+    "name": "SYSLaunchSettings"
+  },
+  {
+    "kind": "f",
+    "library": "vpad",
+    "name": "VPADControlMotor"
+  },
+  {
+    "kind": "f",
+    "library": "vpad",
+    "name": "VPADGetTPCalibratedPoint"
+  },
+  {
+    "kind": "f",
+    "library": "vpad",
+    "name": "VPADRead"
+  },
+  {
+    "kind": "f",
+    "library": "vpad",
+    "name": "VPADSetAccParam"
+  },
+  {
+    "kind": "f",
+    "library": "vpad",
+    "name": "VPADStopMotor"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACConnectAsync"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACFinalize"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACGetAssignedAddress"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACGetConnectStatus"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACInitialize"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACIsApplicationConnected"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "ACIsFailure"
+  },
+  {
+    "kind": "f",
+    "library": "nn_ac",
+    "name": "Connect__Q2_2nn2acFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "AcquireIndependentServiceToken__Q2_2nn3actFPcPCc"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "GetPrincipalId__Q2_2nn3actFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "GetSlotNo__Q2_2nn3actFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "GetUuidEx__Q2_2nn3actFP7ACTUuidUc"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "Initialize__Q2_2nn3actFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_act",
+    "name": "IsNetworkAccount__Q2_2nn3actFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "Finalize__Q2_2nn2fpFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "GetMyScreenName__Q2_2nn2fpFPw"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "Initialize__Q2_2nn2fpFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "IsInitialized__Q2_2nn2fpFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "LoginAsync__Q2_2nn2fpFPFQ2_2nn6ResultPv_vPv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_fp",
+    "name": "Logout__Q2_2nn2fpFv"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEFlushQuota"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEGetFreeSpaceSize"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEGetStat"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEInit"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEInitSaveDir"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEOpenFile"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVERemove"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVERename"
+  },
+  {
+    "kind": "f",
+    "library": "nn_save",
+    "name": "SAVEShutdown"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADDisableDPD"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADEnableDPD"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADInit"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADRead"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADSetAccParam"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "KPADSetConnectCallback"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "WPADControlMotor"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "WPADDisconnect"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "WPADEnableURCC"
+  },
+  {
+    "kind": "f",
+    "library": "padscore",
+    "name": "WPADProbe"
+  }
+]
