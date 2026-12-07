@@ -10,6 +10,10 @@
 #include <llvm/MC/TargetRegistry.h>
 #include <llvm/Passes/PassBuilder.h>
 #include <llvm/Support/FileSystem.h>
+#ifdef SKYLANDS_HOST_RESEARCH
+#include <llvm/Support/SHA256.h>
+#include <fstream>
+#endif
 #include <llvm/Support/TargetSelect.h>
 #include <llvm/Support/raw_ostream.h>
 #include <llvm/Target/TargetMachine.h>
@@ -139,10 +143,38 @@ size_t module_count(size_t functions, size_t perModule) { return (functions + pe
 bool compile_game(const CompileOptions& opt, CompileResult& res, std::string& err) {
     auto t0 = std::chrono::steady_clock::now();
     Program prog;
-    if (!prog.load(opt.rpxPath, err)) return false;
-    if (!release::select(prog.entry)) {  // before the hooks: their USA addresses are translated
-        err = "this game version is not supported";
-        return false;
+    if (!opt.perModule || opt.jobs > 64) return err = "invalid compiler limits", false;
+    if (opt.trapTeamResearch) {
+#ifndef SKYLANDS_HOST_RESEARCH
+        return err = "Trap Team compilation is only available in the standalone host research tool", false;
+#else
+        if (code_patch() || !opt.hooksText.empty() || !opt.hotText.empty())
+            return err = "no Zelda hooks, patches or hot lists allowed in Trap Team research", false;
+        std::ifstream file(opt.rpxPath, std::ios::binary | std::ios::ate);
+        if (!file || file.tellg() != std::streamoff(9134016))
+            return err = "expected exact Trap Team USA v16 RPX", false;
+        std::vector<uint8_t> bytes(9134016);
+        file.seekg(0);
+        if (!file.read(reinterpret_cast<char*>(bytes.data()), bytes.size()))
+            return err = "cannot read Trap Team RPX", false;
+        auto digest = llvm::SHA256::hash(llvm::ArrayRef<uint8_t>(bytes));
+        char hex[65] = {};
+        for (size_t i = 0; i < digest.size(); ++i) snprintf(hex + 2*i, 3, "%02x", digest[i]);
+        if (std::string(hex) != "00ba8c3cf0142dfe19d7101a7a11c6694aa09bf909693dd3581ce98dbe17d923")
+            return err = "unknown Trap Team RPX SHA-256", false;
+        prog.patch = nullptr;
+        prog.seedDefinedFunctions = true;
+        prog.referencedImportsOnly = true;
+        if (!prog.load(bytes, err)) return false;
+        if (prog.entry != 0x0283c3c0 || prog.words.size()*4 != 8698644 || prog.imports.size() != 351)
+            return err = "unexpected Trap Team profile after parse", false;
+        // USA mode is an identity address map, not a declaration of Zelda compatibility.
+        // This host-only process never starts the game or loads the Zelda runtime.
+        if (!release::select(0x028EA120)) return err = "identity map unavailable", false;
+#endif
+    } else {
+        if (!prog.load(opt.rpxPath, err)) return false;
+        if (!release::select(prog.entry)) return err = "this game version is not supported", false;
     }
     Hooks hooks;
     hooks.parse(opt.hooksText);
@@ -324,7 +356,9 @@ bool compile_game(const CompileOptions& opt, CompileResult& res, std::string& er
                 mpm.run(*m, mam);
             }
             LocalsStats ls;
-            localize_registers(*m, locals_options(), ls);
+            // Preserve guest register state during Trap Team research.
+            const LocalsOptions researchLocals{false, false};
+            localize_registers(*m, opt.trapTeamResearch ? researchLocals : locals_options(), ls);
             localized += ls.functions;
             localFallback += ls.fallback;
             pb.buildPerModuleDefaultPipeline(opt.optLevel >= 3 ? llvm::OptimizationLevel::O3 : llvm::OptimizationLevel::O2).run(*m, mam);

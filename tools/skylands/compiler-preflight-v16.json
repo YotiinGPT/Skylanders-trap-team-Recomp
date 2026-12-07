@@ -1,0 +1,18 @@
+{
+  "target": "Trap Team USA update v16",
+  "sha256": "00ba8c3cf0142dfe19d7101a7a11c6694aa09bf909693dd3581ce98dbe17d923",
+  "text_words": 2174661,
+  "unique_words_in_sized_STT_FUNC_ranges": 2174515,
+  "classified_by_mirrored_upstream_decoder": 2174515,
+  "unclassified_in_ranges": 0,
+  "listed_import_symbols": 3381,
+  "referenced_import_symbols": 351,
+  "referenced_function_symbols": 343,
+  "referenced_data_symbols": 8,
+  "import_relocations": {
+    "text_REL24_function": 7816,
+    "text_ADDR16_LO_data": 30,
+    "text_ADDR16_HA_data": 27
+  },
+  "limitations": "Classification mirrored from decode.cpp; not semantic execution. No whole-game LLVM object generation or Android boot confirmed."
+}

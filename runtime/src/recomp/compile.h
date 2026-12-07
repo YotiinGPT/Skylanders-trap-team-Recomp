@@ -14,6 +14,8 @@ namespace recomp {
 constexpr int kDefaultOptLevel = 3;
 
 struct CompileOptions {
+    // Only recognized by an explicitly built standalone host research executable.
+    bool trapTeamResearch = false;
     std::string rpxPath;      // game/code/cking.rpx
     std::string opsBitcode;   // ops.c as LLVM bitcode
     std::string hooksText;    // the hooks*.txt files, concatenated

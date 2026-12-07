@@ -40,6 +40,9 @@ void set_code_patch(const CodePatch* p);
 const CodePatch* code_patch();
 
 struct Program {
+    // Opt-in for symbol-rich RPX files; existing Zelda defaults are unchanged.
+    bool seedDefinedFunctions = false;
+    bool referencedImportsOnly = false;
     const CodePatch* patch = code_patch();  // applied by load (nullptr: the executable as it is)
 
     // loads and analyzes; false and `err` if the file isn't a usable RPX

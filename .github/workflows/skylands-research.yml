@@ -18,3 +18,9 @@ jobs:
         run: |
           c++ -std=c++17 -pthread -Wall -Wextra -fsanitize=address,undefined runtime/skylands/portal/portal.cpp runtime/skylands/portal/catalog.cpp runtime/skylands/portal/test_portal.cpp -o /tmp/skylands-portal-test
           /tmp/skylands-portal-test
+      - name: Build and validate native RPX census
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Iruntime/src runtime/tools/skylands_census.cpp runtime/src/recomp/program.cpp runtime/src/recomp/decode.cpp -lz -o /tmp/skylands-census
+          python3 tools/skylands/synthetic_rpx.py /tmp/skylands-synthetic.rpx
+          /tmp/skylands-census /tmp/skylands-synthetic.rpx | tee /tmp/skylands-census.log
+          grep -q 'entries=2 function_imports=1 data_imports=0' /tmp/skylands-census.log

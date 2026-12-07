@@ -27,7 +27,7 @@ struct Section {
 };
 struct Symbol {
     std::string name;
-    uint32_t value;
+    uint32_t value, size;
     uint16_t shndx;
     uint8_t type;
     const Section* section = nullptr;
@@ -177,6 +177,7 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
             Symbol y;
             y.name = cstr(strtab, be32(&s.data[j]));
             y.value = be32(&s.data[j + 4]);
+            y.size = be32(&s.data[j + 8]);
             y.type = s.data[j + 12] & 0xF;
             y.shndx = be16(&s.data[j + 14]);
             if (y.shndx > 0 && y.shndx < secs.size()) y.section = &secs[y.shndx];
@@ -195,6 +196,8 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
     for (auto& [slot, imp] : imports)
         if (!imp.function) imp.dataAddr = kDataImportBase + n++ * kDataImportStride;
 
+    // Preserve original data-slot assignment before dropping unused imports.
+    std::set<uint32_t> referencedSlots;
     // relocations
     std::map<uint32_t, std::vector<std::pair<uint32_t, bool>>> codeRefs;  // target -> (site, site in .text)
     for (auto& s : secs) {
@@ -207,6 +210,7 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
             if (si >= syms.size()) continue;
             const Symbol& y = syms[si];
             if (!y.importLib.empty()) {
+                if (y.type != 3) referencedSlots.insert(y.value);
                 if (typ == R_PPC_REL24) importCalls[off] = y.value;
                 else if (target.name == ".text") {
                     auto it = imports.find(y.value);
@@ -240,6 +244,13 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
         }
     }
 
+    if (referencedImportsOnly) {
+        for (auto it = imports.begin(); it != imports.end();) {
+            if (!referencedSlots.count(it->first)) it = imports.erase(it);
+            else ++it;
+        }
+    }
+
     // jump tables: a table of `b` right after the dispatching bctr, its address formed just before
     for (auto& [t, refs] : codeRefs) {
         bool near = false;
@@ -247,6 +258,7 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
         if (!near || t - 4 < textLo || word(t - 4) != 0x4E800420u) continue;
         int count = -1;
         for (int k = 2; k < 12; k++) {
+            if (uint64_t(t) < uint64_t(textLo) + 4u * k) break;
             uint32_t w = word(t - 4 * k);
             if ((w >> 26) == 10) { count = (int)(w & 0xFFFF) + 1; break; }
         }
@@ -257,7 +269,13 @@ bool Program::parse(const std::vector<uint8_t>& d, std::string& err) {
         jumpTables[t - 4] = {t, (uint32_t)count};
     }
     // function entries: the entry point, call targets, address-taken code (minus jump tables)
+    if (seedDefinedFunctions && (!inText(entry) || (entry & 3))) return err = "invalid entry point", false;
     std::set<uint32_t> e = {entry};
+    if (seedDefinedFunctions) {
+        for (const auto& y : syms)
+            if (y.type == 2 && y.section == text && y.size && !(y.size & 3) && !(y.value & 3) &&
+                y.value >= textLo && uint64_t(y.value) + y.size <= textHi) e.insert(y.value);
+    }
     if (patch)
         for (uint32_t a : patch->entries)
             if (inText(a)) e.insert(a);
