@@ -347,6 +347,51 @@ HLE(coreinit, FSSetPosFile) {
     ret(c, f && fseek(f, arg(c, 3), SEEK_SET) == 0 ? FS_OK : FS_ACCESS_ERROR);
 }
 
+// Trap Team references both stream-position APIs. The result pointer is a
+// big-endian guest u32; truncation uses the current stream position.
+// ABI reference: devkitPro/wut include/coreinit/filesystem.h.
+HLE(coreinit, FSGetPosFile) {
+    const uint32_t out = arg(c, 3);
+    auto in = [&](uint32_t lo, uint64_t hi) {
+        return out >= lo && uint64_t(out) + 4 <= hi;
+    };
+    if (!in(mem::kMem2Start, mem::kMem2End) &&
+        !in(mem::kRuntimeStart, mem::kRuntimeEnd) &&
+        !in(mem::kMem1, uint64_t(mem::kMem1) + mem::kMem1Size) &&
+        !in(mem::kFgBucket, uint64_t(mem::kFgBucket) + mem::kFgBucketSize)) {
+        ret(c, FS_ACCESS_ERROR);
+        return;
+    }
+    std::lock_guard<std::mutex> lk(g_fs_mutex);
+    auto it = g_files.find(arg(c, 2));
+    if (it == g_files.end()) { ret(c, FS_ACCESS_ERROR); return; }
+    const auto pos = ftello(it->second.f);
+    if (pos < 0 || uint64_t(pos) > 0xffffffffULL) {
+        ret(c, FS_ACCESS_ERROR);
+        return;
+    }
+    st32(out, uint32_t(pos));
+    ret(c, FS_OK);
+}
+
+HLE(coreinit, FSTruncateFile) {
+    BlockingScope b;
+    std::lock_guard<std::mutex> lk(g_fs_mutex);
+    auto it = g_files.find(arg(c, 2));
+    if (it == g_files.end() ||
+        it->second.mode.find_first_of("wa+") == std::string::npos) {
+        ret(c, FS_ACCESS_ERROR);
+        return;
+    }
+    FILE* f = it->second.f;
+    const auto pos = ftello(f);
+    if (pos < 0 || fflush(f) != 0 || ftruncate(fileno(f), pos) != 0) {
+        ret(c, FS_ACCESS_ERROR);
+        return;
+    }
+    ret(c, FS_OK);
+}
+
 HLE(coreinit, FSGetStat) { ret(c, stat_path(mem::read_cstr(arg(c, 2)), arg(c, 3))); }
 
 HLE(coreinit, FSGetStatFile) {
