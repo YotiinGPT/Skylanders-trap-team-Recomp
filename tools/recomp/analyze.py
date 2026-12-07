@@ -58,8 +58,16 @@ class Program:
     def in_text(self, a):
         return self.text_lo <= a < self.text_hi
 
-    def discover(self):
+    def symbol_entries(self):
+        # Only defined, aligned STT_FUNC ranges wholly inside .text.
+        return {s.value for s in self.rpx.symbols if s.type == 2 and s.section is self.text
+                and s.size > 0 and s.size % 4 == 0 and s.value % 4 == 0
+                and self.text_lo <= s.value and s.value + s.size <= self.text_hi}
+
+    def discover(self, *, seed_symbols=False):
         entries = {self.entry}
+        if seed_symbols:
+            entries.update(self.symbol_entries())
         self.call_targets = set()
         for i, w in enumerate(self.words):
             a = self.text_lo + 4 * i
@@ -100,6 +108,8 @@ class Program:
             # bound from the closest preceding cmplwi (op 10) within the dispatch sequence
             count = None
             for k in range(2, 12):
+                if not self.in_text(t - 4 * k):
+                    break
                 w = self.word(t - 4 * k)
                 if (w >> 26) == 10:
                     count = (w & 0xFFFF) + 1

@@ -44,9 +44,9 @@ DATA_IMPORT_STRIDE = 0x1000
 
 
 class Recompiler:
-    def __init__(self, path, *, use_game_hooks=True):
+    def __init__(self, path, *, use_game_hooks=True, seed_symbols=False):
         self.p = Program(path)
-        self.p.discover()
+        self.p.discover(seed_symbols=seed_symbols)
         self.entries = set(self.p.entries)
         self.imports = {}  # slot address -> (lib, name, kind)
         self.data_import_addr = {}  # slot address -> runtime storage address

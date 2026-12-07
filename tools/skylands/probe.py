@@ -49,6 +49,9 @@ def analyze(path, translate_dir=None):
         rpx.write_bytes(data)
         prog = Program(str(rpx))
         prog.discover()
+        heuristic_entries = set(prog.entries)
+        symbol_entries = prog.symbol_entries()
+        prog.discover(seed_symbols=True)
         if prog.text.size != version["text_bytes"] or not prog.in_text(prog.entry):
             raise ValueError("Unexpected text segment")
         refs = collections.Counter((sym.import_lib, sym.name, sym.import_kind)
@@ -56,7 +59,9 @@ def analyze(path, translate_dir=None):
         imports = [{"library": lib, "name": name, "kind": kind, "relocations": count}
                    for (lib,name,kind), count in sorted(refs.items())]
         report = {"version": version["version"], "sha256": version["sha256"], "entry": hex(prog.entry),
-                  "discovered_entries": len(prog.entries), "import_call_sites": len(prog.import_calls),
+                  "discovered_entries": len(prog.entries),
+                  "heuristic_entries": len(heuristic_entries), "symbol_entries": len(symbol_entries),
+                  "symbol_entries_missing_from_heuristics": len(symbol_entries - heuristic_entries), "import_call_sites": len(prog.import_calls),
                   "import_data_sites": len(prog.import_data), "jump_tables": len(prog.jump_tables),
                   "referenced_unique_imports": len(imports), "imports": imports,
                   "status": "static_analysis_only", "zelda_hooks": False}
@@ -67,7 +72,7 @@ def analyze(path, translate_dir=None):
             if destination.resolve().is_relative_to(ROOT.resolve()):
                 raise ValueError("Choose a translation directory outside the repository")
             destination.mkdir(parents=True, exist_ok=False)
-            compiler = Recompiler(str(rpx), use_game_hooks=False)
+            compiler = Recompiler(str(rpx), use_game_hooks=False, seed_symbols=True)
             if compiler.hooks or compiler.sites:
                 raise RuntimeError("Unexpected game hooks")
             compiler.run(str(destination), 30000)
