@@ -6,6 +6,7 @@
 
 #include "../mem_writes.h"
 #include "../runtime.h"
+#include "../../skylands/coreinit/atomic64.h"
 
 namespace {
 
@@ -341,4 +342,31 @@ void mem_ss_load(ss::Reader& r) {
         uint32_t k = r.u32();
         g_frm[k] = new FrmHeap(r.pod<FrmHeap>());
     }
+}
+
+// Atomic64 API: first 64-bit argument uses r5:r6 (r4 skipped for EABI alignment).
+// Compare-and-swap's second 64-bit argument is r7:r8. Return old values in r3:r4.
+namespace {
+void* atomic64_guest_ptr(Cpu* c) {
+    const uint32_t a=arg(c,0);
+    // Accept the normal mapped data/heap/stack regions, MEM1 and foreground bucket.
+    // Fail closed on null, overflow or unsupported guest regions.
+    auto in=[&](uint32_t lo,uint64_t hi){return a>=lo && uint64_t(a)+8<=hi;};
+    if (!in(mem::kMem2Start,mem::kMem2End) &&
+        !in(mem::kRuntimeStart,mem::kRuntimeEnd) &&
+        !in(mem::kMem1,uint64_t(mem::kMem1)+mem::kMem1Size) &&
+        !in(mem::kFgBucket,uint64_t(mem::kFgBucket)+mem::kFgBucketSize))
+        fatal("atomic64: unsupported guest address %08X",a);
+    return mem::ptr(a);
+}
+void atomic64_update(Cpu* c,skylands::atomic64::Op op) {
+    auto* p=atomic64_guest_ptr(c);
+    ret64(c,skylands::atomic64::update(p,arg64(c,5),op));
+}
+}
+HLE(coreinit, OSAddAtomic64) { atomic64_update(c,skylands::atomic64::Op::Add); }
+HLE(coreinit, OSAndAtomic64) { atomic64_update(c,skylands::atomic64::Op::And); }
+HLE(coreinit, OSOrAtomic64) { atomic64_update(c,skylands::atomic64::Op::Or); }
+HLE(coreinit, OSCompareAndSwapAtomic64) {
+    ret(c,skylands::atomic64::compare_exchange(atomic64_guest_ptr(c),arg64(c,5),arg64(c,7)));
 }

@@ -24,3 +24,7 @@ jobs:
           python3 tools/skylands/synthetic_rpx.py /tmp/skylands-synthetic.rpx
           /tmp/skylands-census /tmp/skylands-synthetic.rpx | tee /tmp/skylands-census.log
           grep -q 'entries=2 function_imports=1 data_imports=0' /tmp/skylands-census.log
+      - name: Test coreinit atomic64 endian and concurrency semantics
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -pthread -fsanitize=undefined runtime/skylands/coreinit/test_atomic64.cpp -o /tmp/skylands-atomic64-test
+          /tmp/skylands-atomic64-test
