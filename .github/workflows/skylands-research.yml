@@ -14,3 +14,7 @@ jobs:
         run: python3 -m unittest discover -s tools/skylands -p 'test_*.py' -v
       - name: Check Python syntax
         run: python3 -m py_compile tools/skylands/probe.py tools/recomp/recomp.py
+      - name: Test isolated native portal and catalog
+        run: |
+          c++ -std=c++17 -pthread -Wall -Wextra -fsanitize=address,undefined runtime/skylands/portal/portal.cpp runtime/skylands/portal/catalog.cpp runtime/skylands/portal/test_portal.cpp -o /tmp/skylands-portal-test
+          /tmp/skylands-portal-test
