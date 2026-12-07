@@ -1,0 +1,16 @@
+name: Skylands research checks
+on:
+  push:
+    branches: [skylands-trap-team]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate profile and hook opt-out
+        run: python3 -m unittest discover -s tools/skylands -p 'test_*.py' -v
+      - name: Check Python syntax
+        run: python3 -m py_compile tools/skylands/probe.py tools/recomp/recomp.py

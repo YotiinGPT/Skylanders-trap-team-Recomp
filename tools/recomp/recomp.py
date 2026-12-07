@@ -44,7 +44,7 @@ DATA_IMPORT_STRIDE = 0x1000
 
 
 class Recompiler:
-    def __init__(self, path):
+    def __init__(self, path, *, use_game_hooks=True):
         self.p = Program(path)
         self.p.discover()
         self.entries = set(self.p.entries)
@@ -64,7 +64,8 @@ class Recompiler:
         # "@ADDR": instruction-level hook; site_ADDR(c) runs just before the instruction at ADDR
         # (also when ADDR is reached by a branch), so it can adjust what that instruction uses
         self.sites = set()
-        for hp in [os.path.join(here, "hooks.txt")] + sorted(glob.glob(os.path.join(here, "hooks_*.txt"))):
+        hook_paths = [os.path.join(here, "hooks.txt")] + sorted(glob.glob(os.path.join(here, "hooks_*.txt"))) if use_game_hooks else []
+        for hp in hook_paths:
             if not os.path.exists(hp):
                 continue
             for line in open(hp):
