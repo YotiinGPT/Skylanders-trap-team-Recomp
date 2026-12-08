@@ -19,6 +19,7 @@ import org.libsdl.app.SDLActivity;
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
     private TouchPadView touchPad;
+    private ThermalJournal thermalJournal;
     private android.widget.TextView performanceHud;
     private final android.os.Handler hudHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private long lastHudWall, lastHudCpu;
@@ -34,6 +35,7 @@ public final class SkylandsActivity extends SDLActivity {
     static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        thermalJournal=new ThermalJournal(this);
         touchPad=new TouchPadView(this);
         addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
         touchPad.clear();
@@ -56,6 +58,7 @@ public final class SkylandsActivity extends SDLActivity {
     }
     @Override protected void onResume(){
         super.onResume();
+        if(thermalJournal!=null)thermalJournal.start();
         if(performanceHud!=null){
             lastHudWall=0;lastHudCpu=0;
             hudHandler.removeCallbacks(hudTick);
@@ -131,11 +134,13 @@ public final class SkylandsActivity extends SDLActivity {
     }
     @Override protected void onDestroy(){
         hudHandler.removeCallbacks(hudTick);
+        if(thermalJournal!=null)thermalJournal.close();
         if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
         super.onDestroy();
     }
     @Override protected void onPause() {
         hudHandler.removeCallbacks(hudTick);
+        if(thermalJournal!=null)thermalJournal.stop();
         if(touchPad!=null)touchPad.clear();
         super.onPause();
     }
@@ -202,6 +207,16 @@ public final class SkylandsActivity extends SDLActivity {
         args.add("--gpu_plugin=xenos");
         args.add("--gpu_backend=vulkan");
         args.add("--frame_rate_limit=30");
+        // Independent A/B options, confirmed CVars in the pinned SDK.
+        boolean limitWorkers=getIntent().getBooleanExtra("limit_shader_workers",true);
+        boolean lightOutput=getIntent().getBooleanExtra("light_presentation",true);
+        if(limitWorkers)args.add("--vulkan_pipeline_creation_threads=2");
+        if(lightOutput){
+            args.add("--present_effect=bilinear");
+            args.add("--present_dither=false");
+        }
+        Log.i("Skylands","Performance options: workers="+(limitWorkers?"2":"config/default")+
+            " presentation="+(lightOutput?"bilinear, no dither":"config/default"));
         Log.i("Skylands", "Starting native entry with game root " + new File(root, "game"));
         args.add("--portal_mode=software");
         args.add("--guide_button=true");

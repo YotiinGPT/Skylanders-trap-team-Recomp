@@ -20,7 +20,7 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_ISO=101, PICK_DRIVER=102, PICK_FIGURE=103;
     private Button driverButton,figureButton;
     private boolean importing;
-    private CheckBox performanceHud;
+    private CheckBox performanceHud,limitShaderWorkers,lightPresentation;
     private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
@@ -89,6 +89,18 @@ public final class LauncherActivity extends Activity {
         performanceHud.setChecked(getPreferences(MODE_PRIVATE).getBoolean("performance_hud",false));
         performanceHud.setOnCheckedChangeListener((button,enabled)->getPreferences(MODE_PRIVATE).edit().putBoolean("performance_hud",enabled).apply());
         body.addView(performanceHud);
+        limitShaderWorkers=new CheckBox(this);
+        limitShaderWorkers.setText("Limitar compiladores Vulkan a 2 (experimental)");
+        limitShaderWorkers.setTextColor(Color.WHITE);
+        limitShaderWorkers.setChecked(getPreferences(MODE_PRIVATE).getBoolean("limit_shader_workers",true));
+        limitShaderWorkers.setOnCheckedChangeListener((button,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("limit_shader_workers",on).apply());
+        body.addView(limitShaderWorkers);
+        lightPresentation=new CheckBox(this);
+        lightPresentation.setText("Saída leve: bilinear, sem dithering (experimental)");
+        lightPresentation.setTextColor(Color.WHITE);
+        lightPresentation.setChecked(getPreferences(MODE_PRIVATE).getBoolean("light_presentation",true));
+        lightPresentation.setOnCheckedChangeListener((button,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("light_presentation",on).apply());
+        body.addView(lightPresentation);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -230,6 +242,8 @@ public final class LauncherActivity extends Activity {
                     try {
                         Intent game=new Intent(this,SkylandsActivity.class);
                         game.putExtra("performance_hud",performanceHud.isChecked());
+                        game.putExtra("limit_shader_workers",limitShaderWorkers.isChecked());
+                        game.putExtra("light_presentation",lightPresentation.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         if(selected!=null) {
