@@ -25,18 +25,28 @@ echo "Trap Team dependency pins verified."
 # The packed-device patch is also deferred until the import format is decided.
 patch_dir="$work/rayman/android/rexglue-patches"
 shopt -s nullglob
-for number in 0001 0002 0005 0006; do
+for number in 0001 0002 0005; do
   patches=("$patch_dir/$number-"*.patch)
   test "${#patches[@]}" -eq 1
   patch="${patches[0]}"
   echo "::group::Checking $(basename "$patch")"
-  if ! git -C "$work/sdk" apply --check "$patch"; then
+  apply_args=()
+  if [[ "$number" == 0001 ]]; then
+    # The SDK has a newer per-handle MultiWaiter and an extra LockMutex path.
+    # Rebase the Bionic change separately rather than replacing that code.
+    apply_args+=(--exclude=src/core/threading_posix.cpp)
+  fi
+  if ! git -C "$work/sdk" apply --check "${apply_args[@]}" "$patch"; then
     echo "::error::Patch $number needs rebasing on the pinned Trap Team SDK; subsequent patches not assessed."
     echo "::endgroup::"
     exit 1
   fi
-  git -C "$work/sdk" apply "$patch"
+  git -C "$work/sdk" apply "${apply_args[@]}" "$patch"
+  if [[ "$number" == 0001 ]]; then
+    python3 "$(dirname "${BASH_SOURCE[0]}")/adapt_bionic_threads.py" "$work/sdk"
+  fi
   echo "Applied cleanly in temporary checkout (not compiled)."
   echo "::endgroup::"
 done
-echo "Patch stack applies. Android compilation and Vulkan presentation are not validated."
+echo "Patch 0006 deferred: pinned SDK already has a different event-driven MultiWaiter; device performance is unverified."
+echo "Selected patch stack applies. Android compilation and Vulkan presentation are not validated."
