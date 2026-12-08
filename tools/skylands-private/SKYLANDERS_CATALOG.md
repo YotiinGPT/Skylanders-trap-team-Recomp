@@ -1,0 +1,7 @@
+# Android v0.4 — Skylanders library
+
+The Jogo / Skylanders launcher tabs share the existing private Figures directory. The new offline catalog lists base characters by generation and element, with the 18 Trap Masters first, and separates the 10 elemental trap IDs and Kaos. Imported 1024-byte files are grouped by the little-endian character ID in the clear header (offset 0x10); variants are displayed by the value at 0x1c. No game images or figure data are distributed. Metadata is not a complete validation of figure contents or gameplay compatibility. SWAP Force upper-half identities are listed; lower-half pairing is not implemented. Unknown imported IDs are visible but are not automatically equipped by the new catalog. Existing native PORTAL menu remains available in-game; the launcher changes startup slots only. The selected trap path is passed directly to the native portal, preserving the original file for write-back; no copy overwrites a figure. The legacy trap.dump remains the default if valid until the user explicitly clears the portal. No changes to the Wii U branch.
+
+References: https://github.com/Texthead1/Skylander-IDs (base ID facts); https://github.com/viraya/flipper-skylanders-emulator (header offsets). All trademarks remain their owners'.
+
+Public shell CI runs synthetic Java catalog tests and Android compilation. Device-level validation of figure switching, save write-back, layouts and gameplay remains required. The shell does not contain the recompiled game or native runtime.

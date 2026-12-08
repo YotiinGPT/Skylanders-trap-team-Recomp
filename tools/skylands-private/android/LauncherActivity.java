@@ -20,6 +20,9 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_ISO=101, PICK_DRIVER=102, PICK_FIGURE=103;
     private Button driverButton,figureButton;
     private boolean importing;
+    private FrameLayout pages;
+    private ScrollView homePage;
+    private FigureCatalogView catalogPage;
     private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
     private Uri isoUri;
     private boolean checking;
@@ -82,7 +85,7 @@ public final class LauncherActivity extends Activity {
         driverButton.setOnClickListener(v -> chooseDriver());
         body.addView(driverButton);
         figureButton=new Button(this);updateFigureLabel();
-        figureButton.setOnClickListener(v->chooseFigure());body.addView(figureButton);
+        figureButton.setOnClickListener(v->showCatalog());body.addView(figureButton);
         performanceHud=new CheckBox(this);
         performanceHud.setText("Painel de desempenho durante o jogo (experimental)");
         performanceHud.setTextColor(Color.WHITE);
@@ -121,7 +124,14 @@ public final class LauncherActivity extends Activity {
         info.setText("A ISO será montada somente para leitura. Somente o XEX de inicialização será armazenado no cache privado (cerca de 9 MB). Não é necessário extrair o disco.\n\nPasta alternativa para discos já extraídos:\n" +
             new File(root(this), "game").getAbsolutePath());
         info.setTextIsSelectable(true); body.addView(info);
-        ScrollView scroll = new ScrollView(this); scroll.addView(body); setContentView(scroll);
+        homePage=new ScrollView(this); homePage.addView(body);
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff14181f);
+        LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(LinearLayout.HORIZONTAL);
+        Button home=new Button(this);home.setText("Jogo");home.setOnClickListener(v->showHome());
+        Button catalog=new Button(this);catalog.setText("Skylanders");catalog.setOnClickListener(v->showCatalog());
+        tabs.addView(home,new LinearLayout.LayoutParams(0,pad*2,1));tabs.addView(catalog,new LinearLayout.LayoutParams(0,pad*2,1));
+        layout.addView(tabs);pages=new FrameLayout(this);pages.addView(homePage,new FrameLayout.LayoutParams(-1,-1));
+        layout.addView(pages,new LinearLayout.LayoutParams(-1,0,1));setContentView(layout);
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
     }
@@ -129,23 +139,27 @@ public final class LauncherActivity extends Activity {
         String name=FigureLibrary.selected(this);
         figureButton.setText("Portal inicial: "+(name.isEmpty()?"Escolher no jogo":name));
     }
-    private void chooseFigure(){
+    private void showHome(){
+        if(catalogPage!=null)catalogPage.setVisibility(View.GONE);
+        homePage.setVisibility(View.VISIBLE);updateFigureLabel();
+    }
+    private void showCatalog(){
+        if(catalogPage==null){
+            catalogPage=new FigureCatalogView(this,this::pickFigure,this::updateFigureLabel);
+            pages.addView(catalogPage,new FrameLayout.LayoutParams(-1,-1));
+        }else catalogPage.refresh();
+        homePage.setVisibility(View.GONE);catalogPage.setVisibility(View.VISIBLE);
+    }
+    private void pickFigure(){
         if(checking||importing)return;
-        java.util.List<String> figures=FigureLibrary.list(this);
-        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
-        labels.add("Escolher no jogo (botão PORTAL)");
-        labels.addAll(figures);
-        labels.add("Importar figura própria (.dump / 1024 bytes)...");
-        new android.app.AlertDialog.Builder(this).setTitle("Skylanders — Portal virtual")
-            .setItems(labels.toArray(new String[0]),(dialog,which)->{
-                if(which==labels.size()-1){
-                    Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                    picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("*/*");
-                    startActivityForResult(picker,PICK_FIGURE);
-                }else{
-                    FigureLibrary.select(this,which==0?"":figures.get(which-1));updateFigureLabel();
-                }
-            }).show();
+        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("*/*");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(picker,PICK_FIGURE);
+    }
+    @Override public void onBackPressed(){
+        if(catalogPage!=null&&catalogPage.getVisibility()==View.VISIBLE){showHome();return;}
+        super.onBackPressed();
     }
     private void importFigure(Uri uri){
         if(checking||importing)return;
@@ -154,12 +168,15 @@ public final class LauncherActivity extends Activity {
             String result;
             try {
                 String name=FigureLibrary.importFigure(this,uri);
-                FigureLibrary.select(this,name);result="Figura importada: "+name;
+                File file=FigureLibrary.resolve(this,name);
+                FigureCatalog.Entry entry=FigureCatalog.find(FigureCatalog.id(file));
+                if(entry!=null){if(entry.trap())FigureLibrary.selectTrap(this,name);else FigureLibrary.select(this,name);}
+                result="Figura importada: "+name;
             }catch(Exception e){Log.e("Skylands","Figure import",e);result="Falha ao importar figura: "+e.getMessage();}
             final String msg=result;
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return;
-                importing=false;figureButton.setEnabled(true);updateFigureLabel();
+                importing=false;figureButton.setEnabled(true);updateFigureLabel();if(catalogPage!=null)catalogPage.refresh();
                 Toast.makeText(this,msg,Toast.LENGTH_LONG).show();check(false);
             });
         },"Skylands-figure-import").start();
@@ -260,6 +277,7 @@ public final class LauncherActivity extends Activity {
                         game.putExtra("pause_background",pauseBackground.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
+                        game.putExtra("startup_trap",FigureLibrary.selectedTrap(this));
                         if(selected!=null) {
                             game.setData(selected);
                             game.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

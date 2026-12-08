@@ -22,14 +22,25 @@ final class FigureLibrary {
         File root=root(a).getCanonicalFile(),f=new File(root,name).getCanonicalFile();
         return root.equals(f.getParentFile())&&f.isFile()&&f.length()==1024 ? f:null;
     }
-    static List<String> list(Activity a){
+    static final String TRAP_KEY="startup_trap";
+    static void selectTrap(Activity a,String name){a.getSharedPreferences(PREF,0).edit().putString(TRAP_KEY,name).apply();}
+    static String selectedTrap(Activity a){
+        String name=a.getSharedPreferences(PREF,0).getString(TRAP_KEY,"trap.dump");
+        try{return FigureCatalog.isTrap(resolve(a,name))?name:"";}catch(IOException e){return "";}
+    }
+    static List<String> listAll(Activity a){
         List<String> names=new ArrayList<>();
         File[] files=root(a).listFiles();
         if(files!=null) for(File f:files) {
-            try {if(resolve(a,f.getName())!=null&&!f.getName().equals("trap.dump"))names.add(f.getName());}
+            try {if(resolve(a,f.getName())!=null)names.add(f.getName());}
             catch(IOException ignored){}
         }
         names.sort(String.CASE_INSENSITIVE_ORDER);
+        return names;
+    }
+    static List<String> list(Activity a){
+        List<String> names=listAll(a);
+        names.removeIf(n->{try{return FigureCatalog.isTrap(resolve(a,n));}catch(IOException e){return true;}});
         return names;
     }
     static String importFigure(Activity a,Uri uri)throws IOException {

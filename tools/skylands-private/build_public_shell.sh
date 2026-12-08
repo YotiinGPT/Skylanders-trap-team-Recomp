@@ -16,6 +16,8 @@ mkdir "$out"
 mkdir "$out/classes" "$out/dex" "$out/iso-tests"
 javac -encoding UTF-8 -d "$out/iso-tests" "$scripts/android/XdvdfsImage.java" "$scripts/android-tests/XdvdfsImageTest.java"
 java -cp "$out/iso-tests" dev.skylands.nativeapp.XdvdfsImageTest
+javac -encoding UTF-8 -d "$out/iso-tests" "$scripts/android/FigureCatalog.java" "$scripts/android-tests/FigureCatalogTest.java"
+java -cp "$out/iso-tests" dev.skylands.nativeapp.FigureCatalogTest
 mapfile -t sources < <(find "$sdl/org/libsdl/app" -name '*.java' | sort)
 javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$scripts/android/"*.java
 mapfile -t classes < <(find "$out/classes" -name '*.class' | sort)

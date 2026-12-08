@@ -247,10 +247,12 @@ public final class SkylandsActivity extends SDLActivity {
         File character = null;
         try {character=FigureLibrary.resolve(this,getIntent().getStringExtra("startup_figure"));}
         catch(IOException e){Log.w("Skylands","Selected figure unavailable",e);}
-        File trap = new File(figures, "trap.dump");
+        File trap=null;
+        try {trap=FigureLibrary.resolve(this,getIntent().getStringExtra("startup_trap"));}
+        catch(IOException e){Log.w("Skylands","Selected trap unavailable",e);}
         if (character != null && character.isFile() && character.length() == 1024)
             args.add("--portal_figure=" + character.getAbsolutePath());
-        if (trap.isFile() && trap.length() == 1024)
+        if (FigureCatalog.isTrap(trap))
             args.add("--portal_trap=" + trap.getAbsolutePath());
         return args.toArray(new String[0]);
     }
