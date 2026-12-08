@@ -2,6 +2,7 @@ package dev.skylands.nativeapp;
 
 import java.io.EOFException;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
@@ -111,6 +112,18 @@ final class XdvdfsImage {
             for(byte b:digest.digest()) hex.append(String.format(Locale.ROOT,"%02x",b&255));
             return hex.toString();
         } catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+    // Copy only the executable needed by the upstream host-path XEX verifier.
+    // The actual game data continues to be read from the ISO.
+    void writeBootXex(OutputStream output) throws IOException {
+        Entry file=find("default.xex");
+        if (file==null || file.directory || file.length!=9252864L)
+            throw new IOException("XEX inválido.");
+        for(long pos=0;pos<file.length;) {
+            int count=(int)Math.min(65536,file.length-pos);
+            output.write(read(file.offset+pos,count).array());
+            pos+=count;
+        }
     }
     String validateTrapTeam() throws IOException {
         Entry xex=find("default.xex"), title=find("level/title.arc");

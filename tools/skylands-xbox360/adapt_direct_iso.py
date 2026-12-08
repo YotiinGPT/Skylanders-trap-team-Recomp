@@ -17,6 +17,7 @@ def once(s, old, new):
     return s.replace(old, new)
 
 def runtime(s):
+    s = once(s, '#include <filesystem>', '#include <filesystem>\n#include <fstream>\n#include <cstring>\n#include <array>')
     s = once(s, '#include <rex/filesystem/devices/host_path_device.h>',
              '#include <rex/filesystem/devices/host_path_device.h>\n#include <rex/filesystem/devices/disc_image_device.h>')
     s = once(s, 'REXCVAR_DEFINE_STRING(game_data_root, "", "Runtime", "Override game data path");',
@@ -38,7 +39,36 @@ def runtime(s):
       REXSYS_ERROR("Direct ISO: invalid disc image or missing default.xex");
       return false;
     }
-    REXSYS_INFO("Direct ISO: mounted {} files, {} bytes", disc->file_count(), disc->total_file_size());
+    // The title's existing native verifier checks the private cached XEX before
+    // startup. Verify the mounted XEX is byte-for-byte that same executable.
+    auto* xex = disc->ResolvePath("default.xex");
+    if ((xex->attributes() & rex::filesystem::kFileAttributeDirectory) ||
+        xex->size() != 9252864u) {
+      REXSYS_ERROR("Direct ISO: unexpected XEX type or size");
+      return false;
+    }
+    auto image_xex = xex->OpenMapped(rex::memory::MappedMemory::Mode::kRead);
+    std::ifstream verified(abs_game_root / "default.xex", std::ios::binary);
+    if (!image_xex || image_xex->size() != xex->size() || !verified) {
+      REXSYS_ERROR("Direct ISO: verified boot XEX unavailable");
+      return false;
+    }
+    std::array<char, 65536> buffer{};
+    size_t pos = 0;
+    while (pos < image_xex->size()) {
+      const auto count = std::min(buffer.size(), image_xex->size() - pos);
+      if (!verified.read(buffer.data(), static_cast<std::streamsize>(count)) ||
+          std::memcmp(buffer.data(), image_xex->data() + pos, count) != 0) {
+        REXSYS_ERROR("Direct ISO: mounted XEX differs from verified boot XEX");
+        return false;
+      }
+      pos += count;
+    }
+    if (verified.peek() != std::char_traits<char>::eof() || verified.bad()) {
+      REXSYS_ERROR("Direct ISO: boot XEX length mismatch");
+      return false;
+    }
+    REXSYS_INFO("Direct ISO: mounted {} files, {} bytes; XEX matches verified boot cache", disc->file_count(), disc->total_file_size());
     if (!file_system_->RegisterDevice(std::move(disc))) {
       REXSYS_ERROR("Direct ISO: device registration failed");
       return false;
@@ -103,11 +133,44 @@ def mapped_entry(s):
                 '  size_t real_offset = data_offset_ + offset;\n'
                 '  size_t real_length = length ? std::min(length, data_size_ - offset) : data_size_ - offset;')
 
+def fd_mapping(s):
+    s = once(s, '#include <memory>', '#include <memory>\n#include <charconv>\n#include <string_view>')
+    # Only the special per-process descriptor path is handled here; duplicate
+    # the SAF descriptor instead of reopening its procfs symlink by pathname.
+    return once(s, '  int file_descriptor = open(path.c_str(), open_flags);',
+                r'''  int file_descriptor = -1;
+#if defined(__ANDROID__)
+  constexpr std::string_view prefix = "/proc/self/fd/";
+  const std::string text = path.string();
+  if (std::string_view(text).starts_with(prefix)) {
+    if (mode != Mode::kRead) return nullptr;
+    std::string_view number(text);
+    number.remove_prefix(prefix.size());
+    int source = -1;
+    auto parsed = std::from_chars(number.data(), number.data() + number.size(), source);
+    if (parsed.ec != std::errc{} || parsed.ptr != number.data() + number.size() || source < 0)
+      return nullptr;
+    int flags = fcntl(source, F_GETFL);
+    if (flags < 0 || (flags & O_ACCMODE) != O_RDONLY) return nullptr;
+    file_descriptor = fcntl(source, F_DUPFD_CLOEXEC, 0);
+    if (file_descriptor < 0) return nullptr;
+    rex_stat64_t stat{};
+    if (rex_fstat64(file_descriptor, &stat) || !S_ISREG(stat.st_mode) || stat.st_size <= 0) {
+      close(file_descriptor);
+      return nullptr;
+    }
+  } else
+#endif
+  {
+    file_descriptor = open(path.c_str(), open_flags);
+  }''')
+
 def main(root):
     edit(root, "src/system/runtime.cpp", runtime)
     edit(root, "include/rex/filesystem/devices/disc_image_device.h", header)
     edit(root, "src/filesystem/devices/disc_image_device.cpp", parser)
     edit(root, "src/filesystem/devices/disc_image_entry.cpp", mapped_entry)
+    edit(root, "src/core/mapped_memory_posix.cpp", fd_mapping)
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]))

@@ -20,3 +20,9 @@ O SDK fixado possui DiscImageDevice (mapeia XDVDFS somente leitura), mas Runtime
 
 ## Native mount implementation (next integration stage)
 `tools/skylands-xbox360/adapt_direct_iso.py` adds `skylands_iso_path` to the pinned runtime: mount the existing read-only DiscImageDevice on game:/d: instead of HostPathDevice when the argument is provided. It also adds bounds, directory cycle and recursion limits, and corrects mapped-file slice bounds. Read-only mode rejects overlays and relative writes rather than silently modifying the ISO. The runtime CI cross-build runs this adaptation. This is a source-level integration stage, not an installable APK or proof of boot. The Android launcher still deliberately disables ISO play until SAF fd hand-off, title XEX verification and host resource reads are wired and tested.
+
+## Android SAF-to-runtime bridge
+- Launcher now passes the selected content URI to the private game Activity. SDLMain opens and keeps a read-only descriptor throughout native execution; the runtime duplicates it instead of reopening a scoped-storage path.
+- For compatibility with the existing native SHA-256/code-pin verification, only the 9,252,864-byte default.xex is copied automatically into a private boot cache. The native disc mount checks that its own mapped XEX is identical to that file before loading the guest module. No full ISO copy or extraction.
+- The Android launcher allows an experimental boot attempt once validation passes. This does not prove the game starts: native host-path resource readers (music, thumbnails, figure catalog, language resources) may still need VFS integration; overlays are intentionally rejected in ISO mode until implemented.
+- Java/NDK CI must pass, then owner-only title relink, signing and device test. Do not distribute the game binary through public CI.

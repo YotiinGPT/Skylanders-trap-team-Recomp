@@ -79,7 +79,7 @@ public final class LauncherActivity extends Activity {
         refresh = new Button(this); refresh.setText("Verificar arquivos");
         refresh.setOnClickListener(v -> check(false)); body.addView(refresh);
         TextView info = new TextView(this); info.setTextColor(Color.LTGRAY);
-        info.setText("A seleção da ISO permite verificar o disco sem copiar ou extrair arquivos. A execução direta ainda depende da montagem nativa.\n\nPasta alternativa para discos já extraídos:\n" +
+        info.setText("A ISO será montada somente para leitura. Somente o XEX de inicialização será armazenado no cache privado (cerca de 9 MB). Não é necessário extrair o disco.\n\nPasta alternativa para discos já extraídos:\n" +
             new File(root(this), "game").getAbsolutePath());
         info.setTextIsSelectable(true); body.addView(info);
         ScrollView scroll = new ScrollView(this); scroll.addView(body); setContentView(scroll);
@@ -120,11 +120,18 @@ public final class LauncherActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true);
-                play.setEnabled(result == null && selected==null);
-                status.setText(result == null ? (selected!=null ? "ISO compatível: XEX e arquivo de título reconhecidos, sem extração. Montagem nativa ainda pendente." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
+                play.setEnabled(result == null);
+                status.setText(result == null ? (selected!=null ? "ISO reconhecida. Pronto para tentar iniciar o jogo (montagem experimental)." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
                 Log.i("Skylands", result == null ? "Disc preflight passed" : result);
-                if (launch && result == null && selected==null) {
-                    try { startActivity(new Intent(this, SkylandsActivity.class)); }
+                if (launch && result == null) {
+                    try {
+                        Intent game=new Intent(this,SkylandsActivity.class);
+                        if(selected!=null) {
+                            game.setData(selected);
+                            game.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        }
+                        startActivity(game);
+                    }
                     catch (RuntimeException e) {
                         Log.e("Skylands", "Could not start game activity", e);
                         status.setText("Falha ao abrir o jogo: " + e);

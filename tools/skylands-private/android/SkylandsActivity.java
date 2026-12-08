@@ -1,12 +1,58 @@
 package dev.skylands.nativeapp;
 
 import android.util.Log;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.widget.Toast;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 import java.io.File;
 import java.util.ArrayList;
 import org.libsdl.app.SDLActivity;
 
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
+    private ParcelFileDescriptor discFd;
+    private File bootRoot;
+    // SDL3 calls main() on its SDLMain thread, before nativeRunMain.
+    // Keep the source FD alive until native main has returned.
+    @Override protected void main() {
+        Uri uri=getIntent().getData();
+        if(uri==null) { super.main(); return; }
+        try {
+            discFd=Objects.requireNonNull(getContentResolver().openFileDescriptor(uri,"r"),"ISO indisponível");
+            if(discFd.getStatSize()<=0) throw new IOException("Selecione uma ISO local com acesso aleatório.");
+            bootRoot=new File(getCacheDir(),"iso-boot");
+            if(!bootRoot.isDirectory() && !bootRoot.mkdirs()) throw new IOException("Cache indisponível.");
+            File tmp=File.createTempFile("xex-", ".tmp", bootRoot);
+            try {
+                try(ParcelFileDescriptor.AutoCloseInputStream stream=new ParcelFileDescriptor.AutoCloseInputStream(
+                        ParcelFileDescriptor.dup(discFd.getFileDescriptor()));
+                    FileOutputStream out=new FileOutputStream(tmp)) {
+                    XdvdfsImage image=new XdvdfsImage(stream.getChannel());
+                    String problem=image.validateTrapTeam();
+                    if(problem!=null) throw new IOException(problem);
+                    image.writeBootXex(out);
+                    out.getFD().sync();
+                }
+                Files.move(tmp.toPath(),new File(bootRoot,"default.xex").toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            } finally { tmp.delete(); }
+            Log.i("Skylands","ISO descriptor ready; only XEX boot cache prepared");
+            super.main();
+        } catch(Exception error) {
+            Log.e("Skylands","ISO startup failed",error);
+            runOnUiThread(() -> Toast.makeText(this,"Erro ao abrir ISO: "+error.getMessage(),Toast.LENGTH_LONG).show());
+        } finally {
+            if(discFd!=null) {
+                try { discFd.close(); } catch(IOException e) { Log.w("Skylands","ISO close",e); }
+                discFd=null;
+            }
+        }
+    }
     @Override protected String[] getLibraries() {
         Log.i("Skylands", "SDL loading native game libraries");
         return new String[]{"c++_shared", "rexruntime", "trapteamrecompiled"};
@@ -16,7 +62,9 @@ public final class SkylandsActivity extends SDLActivity {
         File root = getExternalFilesDir(null);
         if (root == null) root = getFilesDir();
         ArrayList<String> args = new ArrayList<>();
-        args.add("--game_data_root=" + new File(root, "game").getAbsolutePath());
+        args.add("--game_data_root=" + (bootRoot==null?new File(root,"game"):bootRoot).getAbsolutePath());
+        if(discFd!=null) args.add("--skylands_iso_path=/proc/self/fd/"+discFd.getFd());
+        args.add("--config_file=" + new File(root,"trapteamrecomp.toml").getAbsolutePath());
         args.add("--user_data_root=" + new File(root, "saves").getAbsolutePath());
         args.add("--cache_root=" + new File(root, "cache").getAbsolutePath());
         args.add("--log_file=" + new File(root, "skylands.log").getAbsolutePath());
