@@ -44,12 +44,7 @@ jobs:
             "$manager" --sdk_root="$SDK" "ndk;28.2.13676358"
           fi
           test -f "$NDK/build/cmake/android.toolchain.cmake"
-          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*
-      - name: Verify patches and cross-build runtime and Xenos Vulkan plugin
-        run: |
-          bash -n tools/skylands-xbox360/audit_android_patches.sh
-          bash tools/skylands-xbox360/audit_android_patches.sh --build-android
- "$NDK/source.properties"
+          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*$' "$NDK/source.properties"
           echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
           cat "$NDK/source.properties"
       - name: Verify patches and cross-build runtime and Xenos Vulkan plugin
