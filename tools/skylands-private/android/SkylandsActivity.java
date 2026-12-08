@@ -60,6 +60,8 @@ public final class SkylandsActivity extends SDLActivity {
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.TOP|android.view.Gravity.CENTER_HORIZONTAL);
+            // Keep the PORTAL and TOUCH buttons unobstructed at the top center.
+            params.topMargin=Math.round(getResources().getDisplayMetrics().heightPixels*0.13f);
             addContentView(performanceHud,params);
             performanceHud.setText("Desempenho — coletando dados...");
         }
@@ -236,7 +238,7 @@ public final class SkylandsActivity extends SDLActivity {
         boolean limitWorkers=getIntent().getBooleanExtra("limit_shader_workers",true);
         boolean lightOutput=getIntent().getBooleanExtra("light_presentation",true);
         if(limitWorkers)args.add("--vulkan_pipeline_creation_threads=2");
-        args.add("--skylands_upload_free_mb="+(getIntent().getBooleanExtra("trim_upload_buffers",true)?16:0));
+        args.add("--skylands_upload_free_mb="+(getIntent().getBooleanExtra("trim_upload_buffers",false)?16:0));
         if(lightOutput){
             args.add("--present_effect=bilinear");
             args.add("--present_dither=false");

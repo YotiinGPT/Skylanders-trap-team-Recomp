@@ -6,6 +6,10 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
+import android.view.Gravity;
 import android.widget.*;
 import android.view.View;
 import android.util.Log;
@@ -21,7 +25,10 @@ public final class LauncherActivity extends Activity {
     private Button driverButton,figureButton;
     private boolean importing;
     private FrameLayout pages;
-    private ScrollView homePage;
+    private ScrollView homePage,settingsPage;
+    private Button[] navigation;
+    private TextView gameState;
+    private int currentPage=0;
     private FigureCatalogView catalogPage;
     private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
     private Uri isoUri;
@@ -53,19 +60,31 @@ public final class LauncherActivity extends Activity {
         super.onCreate(state);
         String saved=getPreferences(MODE_PRIVATE).getString("iso_uri",null);
         if(saved!=null) isoUri=Uri.parse(saved);
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
-        body.setPadding(pad,pad,pad,pad);
-        body.setBackgroundColor(Color.rgb(20,24,31));
-        TextView title = new TextView(this);
-        title.setText("Skylands"); title.setTextSize(32); title.setTextColor(Color.WHITE);
-        body.addView(title);
-        TextView sub = new TextView(this);
-        sub.setText("Trap Team • Xbox 360 • Android ARM64");
-        sub.setTextColor(Color.LTGRAY); body.addView(sub);
+        final int pad=dp(16);
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff10151f);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(pad,dp(10),pad,dp(8));
+        ImageView logo=new ImageView(this);logo.setImageResource(getResources().getIdentifier("ic_launcher","mipmap",getPackageName()));
+        header.addView(logo,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        LinearLayout brand=new LinearLayout(this);brand.setOrientation(LinearLayout.VERTICAL);brand.setPadding(dp(10),0,0,0);
+        TextView title=label("SKYLANDS",22,0xffeff6ff,true);brand.addView(title);
+        brand.addView(label("NATIVE  /  XBOX 360",10,0xff8ca8c0,true));
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        TextView version=label("0.4.1",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
+        layout.addView(header);
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(pad,dp(8),pad,pad);
+        LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setBackground(shape(0xff202c3c,0xff40566c,20));hero.setPadding(pad,pad,pad,pad);
+        LinearLayout gameHead=new LinearLayout(this);gameHead.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon=new ImageView(this);icon.setImageDrawable(logo.getDrawable());icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        gameHead.addView(icon,new LinearLayout.LayoutParams(dp(72),dp(72)));
+        LinearLayout gameInfo=new LinearLayout(this);gameInfo.setOrientation(LinearLayout.VERTICAL);gameInfo.setPadding(dp(14),0,0,0);
+        gameInfo.addView(label("Skylanders",23,Color.WHITE,true));gameInfo.addView(label("TRAP TEAM",16,0xffa9d8f4,true));
+        gameState=label("Xbox 360 • ARM64 • Vulkan",12,0xffb4c5d8,false);gameInfo.addView(gameState);
+        gameHead.addView(gameInfo,new LinearLayout.LayoutParams(0,-2,1));hero.addView(gameHead);body.addView(hero);
+        LinearLayout settings=new LinearLayout(this);settings.setOrientation(LinearLayout.VERTICAL);settings.setPadding(pad,dp(8),pad,pad);
+        settings.addView(label("Configurações",24,Color.WHITE,true));
         status = new TextView(this); status.setTextSize(16); status.setTextColor(Color.WHITE);
-        status.setTextIsSelectable(true); status.setPadding(0,pad,0,pad); body.addView(status);
+        status.setTextIsSelectable(true); status.setPadding(0,dp(8),0,dp(8)); hero.addView(status);
         selectIso=new Button(this); selectIso.setText("Selecionar ISO original");
         selectIso.setOnClickListener(v -> {
             Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -73,65 +92,76 @@ public final class LauncherActivity extends Activity {
             picker.setType("*/*");
             picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             startActivityForResult(picker,PICK_ISO);
-        }); body.addView(selectIso);
+        }); hero.addView(selectIso);
+        settings.addView(section("Arquivos e gráficos"));
         useFolder=new Button(this); useFolder.setText("Usar pasta extraída (opcional)");
         useFolder.setOnClickListener(v -> {
             isoUri=null;
             getPreferences(MODE_PRIVATE).edit().remove("iso_uri").apply();
             check(false);
-        }); body.addView(useFolder);
+        }); settings.addView(useFolder);
         driverButton=new Button(this);
         updateDriverLabel();
         driverButton.setOnClickListener(v -> chooseDriver());
-        body.addView(driverButton);
+        settings.addView(driverButton);
         figureButton=new Button(this);updateFigureLabel();
-        figureButton.setOnClickListener(v->showCatalog());body.addView(figureButton);
+        figureButton.setOnClickListener(v->showCatalog());hero.addView(figureButton);
+        settings.addView(section("Desempenho e estabilidade"));
         performanceHud=new CheckBox(this);
         performanceHud.setText("Painel de desempenho durante o jogo (experimental)");
         performanceHud.setTextColor(Color.WHITE);
         performanceHud.setChecked(getPreferences(MODE_PRIVATE).getBoolean("performance_hud",false));
         performanceHud.setOnCheckedChangeListener((button,enabled)->getPreferences(MODE_PRIVATE).edit().putBoolean("performance_hud",enabled).apply());
-        body.addView(performanceHud);
+        settings.addView(performanceHud);
         limitShaderWorkers=new CheckBox(this);
         limitShaderWorkers.setText("Limitar compiladores Vulkan a 2 (experimental)");
         limitShaderWorkers.setTextColor(Color.WHITE);
         limitShaderWorkers.setChecked(getPreferences(MODE_PRIVATE).getBoolean("limit_shader_workers",true));
         limitShaderWorkers.setOnCheckedChangeListener((button,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("limit_shader_workers",on).apply());
-        body.addView(limitShaderWorkers);
+        settings.addView(limitShaderWorkers);
         lightPresentation=new CheckBox(this);
         lightPresentation.setText("Saída leve: bilinear, sem dithering (experimental)");
         lightPresentation.setTextColor(Color.WHITE);
         lightPresentation.setChecked(getPreferences(MODE_PRIVATE).getBoolean("light_presentation",true));
         lightPresentation.setOnCheckedChangeListener((button,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("light_presentation",on).apply());
-        body.addView(lightPresentation);
+        settings.addView(lightPresentation);
         trimUploadBuffers=new CheckBox(this);
-        trimUploadBuffers.setText("Memória: liberar buffers Vulkan ociosos (experimental)");
+        trimUploadBuffers.setText("Economia de RAM: liberar buffers Vulkan ociosos (teste A/B)");
         trimUploadBuffers.setTextColor(Color.WHITE);
-        trimUploadBuffers.setChecked(getPreferences(MODE_PRIVATE).getBoolean("trim_upload_buffers",true));
+        trimUploadBuffers.setChecked(getPreferences(MODE_PRIVATE).getBoolean("trim_upload_buffers",false));
         trimUploadBuffers.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("trim_upload_buffers",on).apply());
-        body.addView(trimUploadBuffers);
+        settings.addView(trimUploadBuffers);
         pauseBackground=new CheckBox(this);
         pauseBackground.setText("Pausar frames em segundo plano (experimental)");
         pauseBackground.setTextColor(Color.WHITE);
         pauseBackground.setChecked(getPreferences(MODE_PRIVATE).getBoolean("pause_background",true));
         pauseBackground.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("pause_background",on).apply());
-        body.addView(pauseBackground);
+        settings.addView(pauseBackground);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
-        play.setOnClickListener(v -> check(true)); body.addView(play);
+        play.setOnClickListener(v -> check(true)); hero.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
-        refresh.setOnClickListener(v -> check(false)); body.addView(refresh);
+        refresh.setOnClickListener(v -> check(false)); hero.addView(refresh);
         TextView info = new TextView(this); info.setTextColor(Color.LTGRAY);
         info.setText("A ISO será montada somente para leitura. O XEX e até dois arquivos opcionais de imagens da coleção serão armazenados no cache privado. Não é necessário extrair o disco.\n\nPasta alternativa para discos já extraídos:\n" +
             new File(root(this), "game").getAbsolutePath());
-        info.setTextIsSelectable(true); body.addView(info);
-        homePage=new ScrollView(this); homePage.addView(body);
-        LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff14181f);
-        LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(LinearLayout.HORIZONTAL);
-        Button home=new Button(this);home.setText("Jogo");home.setOnClickListener(v->showHome());
-        Button catalog=new Button(this);catalog.setText("Skylanders");catalog.setOnClickListener(v->showCatalog());
-        tabs.addView(home,new LinearLayout.LayoutParams(0,pad*2,1));tabs.addView(catalog,new LinearLayout.LayoutParams(0,pad*2,1));
-        layout.addView(tabs);pages=new FrameLayout(this);pages.addView(homePage,new FrameLayout.LayoutParams(-1,-1));
-        layout.addView(pages,new LinearLayout.LayoutParams(-1,0,1));setContentView(layout);
+        info.setTextIsSelectable(true); settings.addView(info);
+
+        styleButton(play,true);styleButton(selectIso,false);styleButton(figureButton,false);styleButton(refresh,false);
+        styleButton(useFolder,false);styleButton(driverButton,false);
+        hero.removeView(play);hero.addView(play,1);
+        TextView footer=label("Portal virtual • saves locais • sem necessidade de extrair a ISO completa",12,0xffa2b5cc,false);footer.setPadding(dp(4),dp(12),dp(4),0);body.addView(footer);
+        homePage=new ScrollView(this);homePage.setFillViewport(true);homePage.addView(body);
+        settingsPage=new ScrollView(this);settingsPage.setFillViewport(true);settingsPage.addView(settings);settingsPage.setVisibility(View.GONE);
+        pages=new FrameLayout(this);pages.addView(homePage,new FrameLayout.LayoutParams(-1,-1));pages.addView(settingsPage,new FrameLayout.LayoutParams(-1,-1));
+        layout.addView(pages,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(8),dp(5),dp(8),dp(7));tabs.setBackgroundColor(0xff192332);
+        navigation=new Button[3];String[] names={"Jogo","Skylanders","Configurações"};
+        for(int i=0;i<3;i++){
+            final int page=i;Button tab=new Button(this);tab.setText(names[i]);tab.setAllCaps(false);tab.setTextSize(12);
+            tab.setOnClickListener(v->{if(page==0)showHome();else if(page==1)showCatalog();else showSettings();});
+            navigation[i]=tab;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);
+        }
+        layout.addView(tabs);setContentView(layout);selectPage(0);
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
     }
@@ -139,16 +169,43 @@ public final class LauncherActivity extends Activity {
         String name=FigureLibrary.selected(this);
         figureButton.setText("Portal inicial: "+(name.isEmpty()?"Escolher no jogo":name));
     }
-    private void showHome(){
-        if(catalogPage!=null)catalogPage.setVisibility(View.GONE);
-        homePage.setVisibility(View.VISIBLE);updateFigureLabel();
+    private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private GradientDrawable shape(int color,int stroke,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;
     }
+    private TextView label(String text,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);
+        if(bold)t.setTypeface(null,Typeface.BOLD);return t;
+    }
+    private TextView section(String text){
+        TextView t=label(text,16,0xffa9d8f4,true);t.setPadding(0,dp(18),0,dp(6));return t;
+    }
+    private void styleButton(Button b,boolean primary){
+        b.setAllCaps(false);b.setTextSize(primary?17:14);b.setTextColor(primary?0xff102333:Color.WHITE);
+        b.setBackgroundTintList(null);b.setBackground(shape(primary?0xff8dd9f3:0xff2a3a4c,primary?0xffb4eaff:0xff43576d,12));
+        b.setMinHeight(dp(48));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));b.setLayoutParams(p);
+    }
+    private void selectPage(int page){
+        currentPage=page;homePage.setVisibility(page==0?View.VISIBLE:View.GONE);
+        settingsPage.setVisibility(page==2?View.VISIBLE:View.GONE);
+        if(catalogPage!=null)catalogPage.setVisibility(page==1?View.VISIBLE:View.GONE);
+        for(int i=0;i<navigation.length;i++){
+            Button b=navigation[i];b.setBackgroundTintList(null);b.setBackground(shape(i==page?0xff33566b:0xff192332,i==page?0xff75c7e7:0xff192332,12));b.setTextColor(i==page?0xffb9edff:0xffb0c0d1);
+        }
+        updateFigureLabel();
+    }
+    private void showHome(){selectPage(0);}
+    private void showSettings(){selectPage(2);}
     private void showCatalog(){
         if(catalogPage==null){
             catalogPage=new FigureCatalogView(this,this::pickFigure,this::updateFigureLabel);
             pages.addView(catalogPage,new FrameLayout.LayoutParams(-1,-1));
         }else catalogPage.refresh();
-        homePage.setVisibility(View.GONE);catalogPage.setVisibility(View.VISIBLE);
+        selectPage(1);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(catalogPage!=null)catalogPage.refresh();
     }
     private void pickFigure(){
         if(checking||importing)return;
@@ -158,7 +215,7 @@ public final class LauncherActivity extends Activity {
         startActivityForResult(picker,PICK_FIGURE);
     }
     @Override public void onBackPressed(){
-        if(catalogPage!=null&&catalogPage.getVisibility()==View.VISIBLE){showHome();return;}
+        if(currentPage!=0){showHome();return;}
         super.onBackPressed();
     }
     private void importFigure(Uri uri){
@@ -265,6 +322,8 @@ public final class LauncherActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true); driverButton.setEnabled(true);figureButton.setEnabled(true);
                 play.setEnabled(result == null);
+                play.setAlpha(result==null?1f:.45f);
+                gameState.setText(result==null?"Pronto para jogar • Vulkan":"Disco ainda não validado");
                 status.setText(result == null ? (selected!=null ? "ISO reconhecida. Pronto para tentar iniciar o jogo (montagem experimental)." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
                 Log.i("Skylands", result == null ? "Disc preflight passed" : result);
                 if (launch && result == null) {
