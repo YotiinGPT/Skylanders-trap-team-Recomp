@@ -50,4 +50,23 @@ jobs:
       - name: Verify patches and cross-build runtime and Xenos Vulkan plugin
         run: |
           bash -n tools/skylands-xbox360/audit_android_patches.sh
-          bash tools/skylands-xbox360/audit_android_patches.sh --build-android
+          bash tools/skylands-xbox360/audit_android_patches.sh --build-android "$RUNNER_TEMP/skylands-runtime-stage"
+      - name: Export public runtime libraries only
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/skylands-runtime-export"
+          mkdir "$out"
+          for lib in libc++_shared.so librexruntime.so librexgpu-xenos.so; do
+            cp "$RUNNER_TEMP/skylands-runtime-stage/$lib" "$out/$lib"
+            "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-debug "$out/$lib"
+          done
+          cp "$ANDROID_NDK_HOME/NOTICE" "$out/NDK-NOTICE.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
+          printf '%s\n' 'Public ReXGlue/Xenos runtime only; no game binaries or disc data.' > "$out/README.txt"
+          (cd "$out"; sha256sum *.so > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-public-runtime-arm64
+          path: ${{ runner.temp }}/skylands-runtime-export/
+          if-no-files-found: error
+          retention-days: 14
