@@ -4,8 +4,8 @@
 set -euo pipefail
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 stage=${2:-}
-if [[ $# -gt 2 || ( $# -gt 0 && "$1" != --build-android && "$1" != --prepare-private-deps ) ]]; then
-  echo "usage: $0 [--build-android [new-private-stage-directory] | --prepare-private-deps new-directory]" >&2
+if [[ $# -gt 2 || ( $# -gt 0 && "$1" != --build-android && "$1" != --prepare-private-deps && "$1" != --export-android-sources ) ]]; then
+  echo "usage: $0 [--build-android [new-private-stage-directory] | --prepare-private-deps new-directory | --export-android-sources new-directory]" >&2
   exit 2
 fi
 if [[ "${1:-}" == "--prepare-private-deps" ]]; then
@@ -106,13 +106,22 @@ git -C "$work/sdk" apply --check "$scripts/runtime/android-plugin.patch"
 git -C "$work/sdk" apply "$scripts/runtime/android-plugin.patch"
 
 # Private dependency preparation uses exactly the same tested adaptations.
-if [[ "${1:-}" == "--prepare-private-deps" ]]; then
+if [[ "${1:-}" == "--prepare-private-deps" || "${1:-}" == "--export-android-sources" ]]; then
   git -C "$work/sdk" submodule update --init --recursive --depth 1
   fetch portal https://github.com/tsapZ/skylanders-portal.git f4baa9ddbd0a278b991e33dea8e629d1fbd20889
   git -C "$work/portal" submodule update --init --recursive --depth 1
   python3 "$scripts/adapt_android_portal.py" "$work/portal"
+  test -n "$stage"
   mkdir -m 700 -- "$stage"
-  mv "$work/sdk" "$work/portal" "$stage/"
+  if [[ "${1:-}" == "--export-android-sources" ]]; then
+    # Source-only public bundle, never copy a title workspace or binary.
+    cp "$work/rayman/LICENSE" "$stage/RAYMAN-PATCH-LICENSE.txt"
+    printf '%s\n' 'SDK 6126550abb9f863b06f1382323abfe5e3bbad4b0' 'Portal f4baa9ddbd0a278b991e33dea8e629d1fbd20889' 'Rayman patch reference c1bf7b90e95d476e63aa4a0b077905ff6dbde9bd' 'Android adaptations applied; original source and third-party notices retained.' > "$stage/PROVENANCE.txt"
+    tar --exclude=.git -C "$work" -czf "$stage/android-public-sources.tar.gz" sdk portal
+    (cd "$stage"; sha256sum android-public-sources.tar.gz > android-public-sources.tar.gz.sha256)
+  else
+    mv "$work/sdk" "$work/portal" "$stage/"
+  fi
   exit 0
 fi
 

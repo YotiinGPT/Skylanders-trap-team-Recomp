@@ -1,0 +1,29 @@
+name: Skylands Android public dependency source kit
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - '.github/workflows/skylands-android-source-kit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-android-source-kit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply pinned Android patches and package public sources
+        run: |
+          bash -n tools/skylands-xbox360/audit_android_patches.sh
+          mkdir -p out
+          bash tools/skylands-xbox360/audit_android_patches.sh --export-android-sources "$PWD/out/source-kit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-android-public-source-kit
+          path: out/source-kit/
+          compression-level: 0
+          if-no-files-found: error

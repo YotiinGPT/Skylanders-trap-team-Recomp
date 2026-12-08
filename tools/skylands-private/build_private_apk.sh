@@ -30,7 +30,23 @@ stage="$out/stage/lib/arm64-v8a"
 if [[ "$mode" != --package-only ]]; then
 # Use a new output dir; never clobber a previous local build.
 mkdir -m 700 "$out"
-bash "$scripts/../skylands-xbox360/audit_android_patches.sh" --prepare-private-deps "$out/deps" > "$out/deps.log" 2>&1
+if [[ -n "${SKYLANDS_DEPS_ARCHIVE:-}" ]]; then
+  archive="$(realpath "$SKYLANDS_DEPS_ARCHIVE")"
+  # Only a trusted artifact from the exact public-source workflow.
+  (cd "$(dirname "$archive")"; sha256sum -c "$(basename "$archive").sha256")
+  mkdir -m 700 "$out/deps"
+  python3 - "$archive" "$out/deps" <<'PY'
+import sys, tarfile
+from pathlib import Path
+archive, target = map(Path, sys.argv[1:])
+with tarfile.open(archive, "r:gz") as t:
+    t.extractall(target, filter="data")
+for name in ("sdk", "portal"):
+    assert (target / name / "CMakeLists.txt").is_file()
+PY
+else
+  bash "$scripts/../skylands-xbox360/audit_android_patches.sh" --prepare-private-deps "$out/deps" > "$out/deps.log" 2>&1
+fi
 sdk="$out/deps/sdk"
 portal="$out/deps/portal"
 # Upstream uses this exact submodule path.
@@ -39,7 +55,21 @@ portal_dest="$work/thirdparty/skylanders-portal"
 if [[ -d "$portal_dest" && ! -L "$portal_dest" ]]; then rmdir "$portal_dest"; fi
 ln -s "$portal" "$portal_dest"
 python3 "$scripts/adapt_private_game.py" "$work"
-cmake -S "$work" -B "$out/build" -G Ninja \
+precompiled_args=()
+if [[ -n "${SKYLANDS_PRECOMPILED_OBJECT:-}" ]]; then
+  obj="$(realpath "$SKYLANDS_PRECOMPILED_OBJECT")"
+  python3 - "$obj" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+with p.open("rb") as f:
+    h = f.read(64)
+assert h[:6] == b"\x7fELF\x02\x01" and h[16:20] == b"\x01\x00\xb7\x00", "Expected little-endian ELF64 AArch64 relocatable object"
+assert not any((x / ".git").exists() for x in p.parents), "Keep game object outside Git"
+PY
+  precompiled_args+=("-DSKYLANDS_PRECOMPILED_OBJECT=$obj")
+fi
+cmake -S "$work" "${precompiled_args[@]}" -B "$out/build" -G Ninja \
   -DREXSDK_DIR="$sdk" -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DREXGLUE_RECOMP_DEBUG_INFO=none \

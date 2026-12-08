@@ -40,6 +40,20 @@ endif()''')
     add_custom_target(trapteamrecomp_codegen)
 else()
 ''' + old + "endif()\n\n" + b[end:]
+    # The owner may bring a single relocatable object built on the phone.
+    # Keep all original hooks, runtime linkage, include paths and app entry.
+    b = once(b, """    if(REXGLUE_ENTRYPOINT_GENERATED_SOURCES)
+        add_library(${target_name}_recomp OBJECT""", """    if(ANDROID AND SKYLANDS_PRECOMPILED_OBJECT)
+        if(NOT IS_ABSOLUTE "${SKYLANDS_PRECOMPILED_OBJECT}" OR
+           NOT EXISTS "${SKYLANDS_PRECOMPILED_OBJECT}")
+            message(FATAL_ERROR "Supply an absolute private AArch64 object path")
+        endif()
+        set_source_files_properties("${SKYLANDS_PRECOMPILED_OBJECT}"
+            PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+        target_sources(${target_name} PRIVATE "${SKYLANDS_PRECOMPILED_OBJECT}")
+        target_link_options(${target_name} PRIVATE "-Wl,--no-undefined")
+    elseif(REXGLUE_ENTRYPOINT_GENERATED_SOURCES)
+        add_library(${target_name}_recomp OBJECT""")
     cmake.write_text(a)
     glue.write_text(b)
 
