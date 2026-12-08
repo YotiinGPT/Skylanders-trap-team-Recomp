@@ -89,9 +89,11 @@ def main():
         old={name:z.read(PREFIX+name) for name in OLD}
     new[TITLE]=old[TITLE]
     with zipfile.ZipFile(args.public_shell_apk) as z:
-        if set(z.namelist())!=set(SHELL) or z.testzip() is not None:
-            raise ValueError("Invalid public shell")
-        shell={name:z.read(name) for name in SHELL}
+        names=set(z.namelist())
+        icons={n for n in names if re.fullmatch(r"res/mipmap-xxxhdpi(?:-v4)?/ic_launcher\.webp",n)}
+        if len(icons)!=1 or names!=set(SHELL)|icons or z.testzip() is not None:
+            raise ValueError("Invalid public shell or missing launcher icon")
+        shell={name:z.read(name) for name in (*SHELL,*sorted(icons))}
     with tempfile.TemporaryDirectory(prefix="skylands-abi-") as tmp:
         root=Path(tmp)
         previous={}; updated={}
@@ -128,7 +130,7 @@ def main():
     if args.unsigned_output.exists(): raise FileExistsError(args.unsigned_output)
     try:
         with zipfile.ZipFile(args.unsigned_output,"x",allowZip64=False) as z:
-            for name in SHELL: align_zip(z,name,shell[name],4)
+            for name, data in shell.items(): align_zip(z,name,data,4)
             for name in ALL: align_zip(z,PREFIX+name,new[name],16384)
         with zipfile.ZipFile(args.unsigned_output) as z:
             if z.testzip() is not None: raise ValueError("Output CRC mismatch")

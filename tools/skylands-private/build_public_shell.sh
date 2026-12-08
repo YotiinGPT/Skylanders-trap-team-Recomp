@@ -21,7 +21,8 @@ javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$
 mapfile -t classes < <(find "$out/classes" -name '*.class' | sort)
 "$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"
 test -f "$out/dex/classes.dex"
-"$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" -o "$out/Skylands-public-shell-unsigned.apk"
+"$BT/aapt2" compile --dir "$scripts/android/res" -o "$out/icon-res.zip"
+"$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" -o "$out/Skylands-public-shell-unsigned.apk" "$out/icon-res.zip"
 (cd "$out/dex" && zip -0 "$out/Skylands-public-shell-unsigned.apk" classes.dex)
 unzip -t "$out/Skylands-public-shell-unsigned.apk"
 python3 - "$out/Skylands-public-shell-unsigned.apk" <<'PY'
@@ -29,7 +30,11 @@ import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names = set(z.namelist())
     assert {"AndroidManifest.xml", "classes.dex"} <= names
-    assert names <= {"AndroidManifest.xml", "classes.dex", "resources.arsc"}
+    import re
+    icons = {n for n in names if re.fullmatch(r"res/mipmap-xxxhdpi(?:-v4)?/ic_launcher\.webp", n)}
+    assert len(icons) == 1, names
+    assert names <= {"AndroidManifest.xml", "classes.dex", "resources.arsc"} | icons
+    assert z.read(next(iter(icons)))[:4] == b"RIFF"
     assert z.read("classes.dex").startswith(b"dex\n")
     assert not any(n.startswith("lib/") for n in names)
 print("Public shell only; not a complete or installable game APK.")
