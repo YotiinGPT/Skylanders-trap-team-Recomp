@@ -74,7 +74,7 @@ public final class LauncherActivity extends Activity {
         TextView title=label("SKYLANDS",22,0xffeff6ff,true);brand.addView(title);
         brand.addView(label("NATIVE  /  XBOX 360",10,0xff8ca8c0,true));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("0.4.4",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
+        TextView version=label("0.4.5",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
         layout.addView(header);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(pad,dp(8),pad,pad);
         LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
@@ -152,7 +152,7 @@ public final class LauncherActivity extends Activity {
         sustainedMode=new CheckBox(this);sustainedMode.setText("Modo de desempenho sustentado do Android (se suportado)");sustainedMode.setTextColor(Color.WHITE);
         sustainedMode.setChecked(getPreferences(MODE_PRIVATE).getBoolean("sustained_mode",true));
         sustainedMode.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("sustained_mode",on).apply());settings.addView(sustainedMode);
-        TextView recovery=label("Build de estabilidade: runtime de recuperação, proteção SDL, buffer de áudio ajustável e modo sustentado opcional.",13,0xffb4c5d8,false);
+        TextView recovery=label("Candidato nativo: retenção da superfície Vulkan, saída pelo loop SDL e gravação do cache de shaders.",13,0xffb4c5d8,false);
         settings.addView(recovery);
         settings.addView(section("Diagnóstico e suporte"));
         TextView diagnosticInfo=label("Exporte os logs de execução, desempenho, temperatura e falhas para análise. Não precisa de Termux.",13,0xffb4c5d8,false);

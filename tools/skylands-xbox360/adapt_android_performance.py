@@ -109,3 +109,131 @@ edit("src/ui/rex_app.cpp",[
   }
   // Hard-exit'''),
 ])
+
+
+# Android Vulkan WSI lifetime. SDL clears the window property before releasing
+# its ANativeWindow reference in onNativeSurfaceDestroyed. Acquire our own
+# reference while the property lock is held; only release after presenter detach.
+edit("include/rex/ui/surface_android.h", [
+    ("  // \x60window\x60 is borrowed: SDL3 owns the ANativeWindow and the SDL_Window.",
+     "  // Own an additional ANativeWindow reference acquired by WindowSDL."),
+    ("      : sdl_window_(sdl_window), window_(window) {}",
+     "      : sdl_window_(sdl_window), window_(window) {}\n  ~AndroidNativeWindowSurface() override;"),
+])
+edit("src/ui/surface_android.cpp", [
+    ("#include <SDL3/SDL_video.h>",
+     "#include <SDL3/SDL_video.h>\n#include <android/native_window.h>"),
+    ("bool AndroidNativeWindowSurface::GetSizeImpl(uint32_t& width_out, uint32_t& height_out) const {",
+     """AndroidNativeWindowSurface::~AndroidNativeWindowSurface() {
+  if (window_) ANativeWindow_release(window_);
+}
+
+bool AndroidNativeWindowSurface::GetSizeImpl(uint32_t& width_out, uint32_t& height_out) const {
+  // A retained window may be alive but no longer presentable. Do not recreate
+  // a swapchain using the window of a destroyed/replaced Android Surface.
+  const auto props = SDL_GetWindowProperties(sdl_window_);
+  if (SDL_GetPointerProperty(props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr) != window_) {
+    return false;
+  }"""),
+])
+edit("src/ui/window_sdl.cpp", [
+    ("""    auto* native_window = static_cast<ANativeWindow*>(SDL_GetPointerProperty(
+        SDL_GetWindowProperties(sdl_window_), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr));
+    if (native_window) {
+      return std::make_unique<AndroidNativeWindowSurface>(sdl_window_, native_window);
+    }""",
+     """    const auto props = SDL_GetWindowProperties(sdl_window_);
+    if (!SDL_LockProperties(props)) return nullptr;
+    auto* native_window = static_cast<ANativeWindow*>(SDL_GetPointerProperty(
+        props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr));
+    if (native_window) ANativeWindow_acquire(native_window);
+    SDL_UnlockProperties(props);
+    if (native_window) {
+      return std::make_unique<AndroidNativeWindowSurface>(sdl_window_, native_window);
+    }"""),
+    ("""    case SDL_EVENT_WINDOW_EXPOSED:
+      // The platform cannot retain the previous image; force the paint.""",
+     """    case SDL_EVENT_WINDOW_EXPOSED:
+#if REX_PLATFORM_ANDROID
+      // A resumed Android activity may have a new native surface.
+      if (!HasSurface()) OnSurfaceChanged(true);
+#endif
+      // The platform cannot retain the previous image; force the paint."""),
+    ("""    case SDL_EVENT_WINDOW_RESTORED:
+      OnRestored(destruction_receiver);""",
+     """    case SDL_EVENT_WINDOW_RESTORED:
+#if REX_PLATFORM_ANDROID
+      OnSurfaceChanged(true);
+#endif
+      OnRestored(destruction_receiver);"""),
+])
+# Log precise VkResult instead of treating all errors as indistinguishable.
+edit("src/ui/vulkan/vulkan_presenter.cpp", [
+    ("""  if (ifn.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, surface,
+                                                    &surface_capabilities) != VK_SUCCESS) {
+    REXLOG_ERROR("VulkanPresenter: Failed to get Vulkan surface capabilities");""",
+     """  const VkResult capabilities_result = ifn.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+      physical_device, surface, &surface_capabilities);
+  if (capabilities_result != VK_SUCCESS) {
+    REXLOG_ERROR("VulkanPresenter: Failed to get Vulkan surface capabilities (VkResult {})",
+                 static_cast<int>(capabilities_result));"""),
+])
+# Explicit app close requests should not impersonate Android lifecycle DESTROY.
+# Use SDL's thread-safe event queue, and process quit on the owning UI loop.
+edit("src/ui/windowed_app_context_sdl.cpp", [
+    ("#include <SDL3/SDL.h>", """#include <SDL3/SDL.h>
+#if defined(__ANDROID__)
+#include <jni.h>
+extern "C" JNIEXPORT jboolean JNICALL
+Java_dev_skylands_nativeapp_SkylandsActivity_nativeRequestGameClose(JNIEnv*, jclass) {
+  SDL_Event event{};
+  event.type = SDL_EVENT_QUIT;
+  return SDL_PushEvent(&event) ? JNI_TRUE : JNI_FALSE;
+}
+#endif"""),
+    ("""  if (event->type == SDL_EVENT_QUIT && SDL_IsMainThread() && context->IsInUIThread()) {""",
+     """#if defined(__ANDROID__)
+  // The synchronous Cocoa hook is unnecessary on Android and may run inside
+  // SDL lifecycle pumping. Let the owning loop consume the queued quit.
+  (void)context;
+  (void)event;
+  return true;
+#else
+  if (event->type == SDL_EVENT_QUIT && SDL_IsMainThread() && context->IsInUIThread()) {"""),
+    ("""    context->ProcessQuitRequest();
+  }
+  return true;
+}""",
+     """    context->ProcessQuitRequest();
+  }
+  return true;
+#endif
+}"""),
+])
+# The storage writer used to sleep after consuming a flush flag and before
+# performing fflush. If no new work arrived the requested flush stayed pending.
+edit("src/graphics/vulkan/pipeline_cache.cpp", [
+    ("""      if (!shader && !write_pipeline) {
+        storage_write_request_cond_.wait(lock);
+        continue;
+      }""",
+     """      if (!shader && !write_pipeline) {
+        if (!flush_shaders && !flush_pipelines) {
+          storage_write_request_cond_.wait(lock);
+        }
+        continue;
+      }"""),
+    ("  // Translate shader modifications needed for stored pipelines.",
+     """#if defined(__ANDROID__)
+  REXGPU_INFO("Skylands shader preload: {} valid pipeline descriptions, {} translations requested",
+              pipeline_stored_descriptions.size(), shader_translations_needed.size());
+#endif
+  // Translate shader modifications needed for stored pipelines."""),
+    ("  // Start the storage writing thread.",
+     """#if defined(__ANDROID__)
+  // Publish valid headers before starting the writer; preserve normal cache format.
+  fflush(shader_storage_file_);
+  fflush(pipeline_storage_file_);
+#endif
+  // Start the storage writing thread."""),
+])

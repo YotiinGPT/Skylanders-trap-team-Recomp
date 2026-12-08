@@ -35,6 +35,7 @@ public final class SkylandsActivity extends SDLActivity {
     private final java.util.concurrent.atomic.AtomicBoolean watchdogStarted=new java.util.concurrent.atomic.AtomicBoolean(false);
     static native double[] nativeFrameStats();
     static native void nativeBackgroundHold(boolean held);
+    static native boolean nativeRequestGameClose();
     static double[] frameStats(){try{return nativeFrameStats();}catch(UnsatisfiedLinkError e){return null;}}
     private void holdBackground(boolean held){
         try{nativeBackgroundHold(held);}catch(UnsatisfiedLinkError e){Log.w("Skylands","Background hold not available");}
@@ -154,7 +155,13 @@ public final class SkylandsActivity extends SDLActivity {
         new Thread(()->{
             try{
                 Log.i("Skylands","Explicit graceful quit requested");
-                SDLActivity.nativeSendQuit();
+                try {
+                    if(!nativeRequestGameClose()) {
+                        Log.w("Skylands","Native SDL quit queue unavailable; watchdog will close isolated process");
+                    }
+                } catch(UnsatisfiedLinkError e) {
+                    Log.e("Skylands","Missing native close implementation; watchdog will close isolated process",e);
+                }
             }catch(Throwable e){Log.e("Skylands","Native quit failed",e);}
         },"Skylands-quit-request").start();
     }
@@ -212,9 +219,9 @@ public final class SkylandsActivity extends SDLActivity {
                     StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             } finally { tmp.delete(); }
             Log.i("Skylands","ISO descriptor ready; only XEX boot cache prepared");
-            Log.i("Skylands","Recovery 0.4.2: entering native game with original 0.4 pacing");
+            Log.i("Skylands","Stability 0.4.5: entering native game");
             super.main();
-            Log.i("Skylands","Recovery 0.4.2: native game returned");
+            Log.i("Skylands","Stability 0.4.5: native game returned");
         } catch(Exception error) {
             Log.e("Skylands","ISO startup failed",error);
             runOnUiThread(() -> Toast.makeText(this,"Erro ao iniciar: "+error.getMessage(),Toast.LENGTH_LONG).show());
