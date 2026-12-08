@@ -21,6 +21,7 @@ replace('REXCVAR_DEFINE_STRING(portal_mode, "hybrid", "Portal",',
 REXCVAR_DEFINE_STRING(portal_mode, SKYLANDS_DEFAULT_PORTAL, "Portal",''')
 replace('REXCVAR_DEFINE_STRING(portal_figures_dir, "", "Portal",',
         '''#if defined(__ANDROID__)
+REXCVAR_DEFINE_STRING(portal_swap_bottom, "", "Portal", "Startup SWAP lower half, slot 2");
 REXCVAR_DEFINE_STRING(portal_trap, "", "Portal",
                       "Private raw trap file to place in slot 1 at startup; "
                       "the game saves changes back to this file.");
@@ -32,6 +33,18 @@ replace('''      REXLOG_WARN("Portal: placed an all-zero test figure in slot 0")
         '''      REXLOG_WARN("Portal: placed an all-zero test figure in slot 0");
     }
 #if defined(__ANDROID__)
+    const std::string bottom_path = REXCVAR_GET(portal_swap_bottom);
+    if (!bottom_path.empty()) {
+      const auto top = portal::LoadFigureFile(Utf8ToPath(figure_path));
+      const auto bottom = portal::LoadFigureFile(Utf8ToPath(bottom_path));
+      if (!top || !bottom || portal::ReadFigureId(*top) < 2000 ||
+          portal::ReadFigureId(*top) > 2015 || portal::ReadFigureId(*bottom) < 1000 ||
+          portal::ReadFigureId(*bottom) > 1015 || !software->HasFigure(0) ||
+          !PlaceFigureFromFile(2, Utf8ToPath(bottom_path))) {
+        if (software->HasFigure(0)) RemoveFigureFromSlot(0);
+        REXLOG_WARN("Portal: incomplete startup SWAP pair; select again in menu");
+      }
+    }
     const std::string trap_path = REXCVAR_GET(portal_trap);
     if (!trap_path.empty()) {
       const auto path = Utf8ToPath(trap_path);

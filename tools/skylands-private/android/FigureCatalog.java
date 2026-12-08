@@ -36,7 +36,7 @@ final class FigureCatalog {
         add(483,"Spotlight",8,1);add(485,"Blackout",9,1);
         add(502,"Bop",1,2);add(503,"Spry",4,2);add(504,"Hijinx",7,2);add(505,"Terrabite",1,2);
         add(506,"Breeze",0,2);add(507,"Weeruptor",2,2);add(508,"Pet-Vac",0,2);add(509,"Small Fry",2,2);
-        add(510,"Drobit",5,2);add(511,"Gill Runt",3,2);add(519,"Trigger Snappy",5,2);add(526,"Whisper Elf",6,2);
+        add(510,"Drobit",5,2);add(514,"Gill Runt",3,2);add(519,"Trigger Snappy",5,2);add(526,"Whisper Elf",6,2);
         add(540,"Barkley",6,2);add(541,"Thumpling",3,2);add(542,"Mini-Jini",4,2);add(543,"Eye-Small",7,2);
         String[] swap={"Boom Jet","Free Ranger","Rubble Rouser","Doom Stone","Blast Zone","Fire Kraken","Stink Bomb","Grilla Drilla","Hoot Loop","Trap Shadow","Magna Charge","Spy Rise","Night Shift","Rattle Shake","Freeze Blade","Wash Buckler"};
         int[] se={0,0,1,1,2,2,6,6,4,4,5,5,7,7,3,3};

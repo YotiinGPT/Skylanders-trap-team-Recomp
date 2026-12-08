@@ -57,7 +57,7 @@ final class FigureCatalogView extends LinearLayout {
         generation=spinner("Todas as gerações",FigureCatalog.GROUPS);
         element=spinner("Todos os elementos",FigureCatalog.ELEMENTS);
         filters.addView(generation,new LayoutParams(0,dp(48),1));filters.addView(element,new LayoutParams(0,dp(48),1));addView(filters);
-        owned=new CheckBox(a);owned.setText("Somente importados");owned.setTextColor(Color.WHITE);addView(owned);
+        owned=new CheckBox(a);owned.setText("Somente disponíveis");owned.setTextColor(Color.WHITE);addView(owned);
         grid=new GridView(a);grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(148));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setVerticalSpacing(dp(8));grid.setHorizontalSpacing(dp(8));
         grid.setClipToPadding(false);grid.setPadding(0,dp(4),0,dp(8));
@@ -75,7 +75,7 @@ final class FigureCatalogView extends LinearLayout {
                 background.setStroke(dp(active?2:1),available?accent:0xff455362);v.setBackground(background);
                 v.setTextColor(available?Color.WHITE:0xffb3bfce);
                 String type=c.entry==null?"Não catalogado":c.entry.elementName()+" • "+c.entry.groupName();
-                String state=active?"NO PORTAL":available?c.names.size()+" importado(s)":"Não importado";
+                String state=active?"NO PORTAL":available?c.names.size()+" disponível(is)":"Criar figura";
                 v.setText(c.name()+"\n"+type+"\n"+state);
                 v.setContentDescription(v.getText());return v;
             }
@@ -99,6 +99,7 @@ final class FigureCatalogView extends LinearLayout {
         for(String name:FigureLibrary.listAll(activity)){
             try{
                 File f=FigureLibrary.resolve(activity,name);int id=FigureCatalog.id(f);
+                if(FigureCatalog.lowerHalf(id))continue;
                 if(FigureCatalog.find(id)==null)other.add(name);
                 else files.computeIfAbsent(id,k->new ArrayList<>()).add(name);
             }catch(Exception ignored){other.add(name);}
@@ -107,7 +108,7 @@ final class FigureCatalogView extends LinearLayout {
     }
     private String display(String name){
         if(name.isEmpty())return "vazio";
-        try{FigureCatalog.Entry e=FigureCatalog.find(FigureCatalog.id(FigureLibrary.resolve(activity,name)));return e==null?name:e.name;}catch(Exception ex){return "indisponível";}
+        try{FigureCatalog.Entry e=FigureCatalog.find(FigureCatalog.id(FigureLibrary.resolve(activity,name)));if(e==null&&FigureCatalog.lowerHalf(FigureCatalog.id(FigureLibrary.resolve(activity,name))))e=FigureCatalog.find(FigureCatalog.id(FigureLibrary.resolve(activity,name))+1000);return e==null?name:e.name;}catch(Exception ex){return "indisponível";}
     }
     private void filter(){
         if(grid==null||grid.getAdapter()==null)return;
@@ -122,27 +123,71 @@ final class FigureCatalogView extends LinearLayout {
         }
         if(g<0&&e<0)for(String n:other)if(n.toLowerCase(Locale.ROOT).contains(search))cards.add(new Card(null,Collections.singletonList(n),n));
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
-        summary.setText("Figura: "+display(FigureLibrary.selected(activity))+"  |  Armadilha: "+display(FigureLibrary.selectedTrap(activity))+"\n"+cards.size()+" resultados • Toque para selecionar");
+        summary.setText("Figura: "+display(FigureLibrary.selected(activity))+(FigureLibrary.selectedBottom(activity).isEmpty()?"":" + "+display(FigureLibrary.selectedBottom(activity)))+"  |  Armadilha: "+display(FigureLibrary.selectedTrap(activity))+"\n"+cards.size()+" resultados • Toque para selecionar");
+    }
+    private void equip(FigureCatalog.Entry entry,String file){
+        if(entry.trap())FigureLibrary.selectTrap(activity,file);else FigureLibrary.select(activity,file);
+        onSelection.run();refresh();
+    }
+    private void error(Exception ex){
+        Toast.makeText(activity,"Não foi possível salvar: "+ex.getMessage(),Toast.LENGTH_LONG).show();
+    }
+    private void create(FigureCatalog.Entry entry){
+        List<FigureVersions.Version> vs=FigureVersions.forId(entry.id);
+        if(vs.isEmpty()){Toast.makeText(activity,"Sem versão validada no catálogo",Toast.LENGTH_SHORT).show();return;}
+        String[] labels=new String[vs.size()];for(int i=0;i<labels.length;i++)labels[i]=vs.get(i).toString();
+        new AlertDialog.Builder(activity).setTitle("Criar "+entry.name).setItems(labels,(d,w)->{
+            try{equip(entry,FigureLibrary.findOrCreate(activity,vs.get(w)));}catch(Exception ex){error(ex);}
+        }).setNegativeButton("Cancelar",null).show();
     }
     private void choose(Card c){
-        if(c.names.isEmpty()){
-            new AlertDialog.Builder(activity).setTitle(c.name()).setMessage("Esta figura consta no catálogo, mas não há um arquivo próprio importado.")
-                .setNegativeButton("Voltar",null).setPositiveButton("Importar",(d,w)->onImport.run()).show();return;
-        }
         if(c.entry==null){
-            new AlertDialog.Builder(activity).setTitle(c.name()).setMessage("ID não catalogado ou metade inferior SWAP. A compatibilidade não foi confirmada. Use o menu PORTAL no jogo para opções nativas.").setPositiveButton("OK",null).show();return;
+            new AlertDialog.Builder(activity).setTitle(c.name()).setMessage("ID não catalogado. Use o menu PORTAL no jogo.").setPositiveButton("OK",null).show();return;
         }
-        String[] labels=new String[c.names.size()];
-        for(int i=0;i<labels.length;i++){
+        if(c.entry.id>=2000&&c.entry.id<=2015){buildSwap(c.entry.id);return;}
+        String[] labels=new String[c.names.size()+1];
+        for(int i=0;i<c.names.size();i++){
             String name=c.names.get(i);
             try{labels[i]=name+" • variante "+FigureCatalog.variant(FigureLibrary.resolve(activity,name));}
             catch(Exception e){labels[i]=name;}
         }
-        String msg=c.entry.id>=2000&&c.entry.id<=2015?"Identidade da metade superior SWAP; a combinação das duas metades não é gerenciada nesta aba.":"Escolha o arquivo para o portal inicial.";
+        labels[labels.length-1]="Criar / escolher versão";
         new AlertDialog.Builder(activity).setTitle(c.name()).setItems(labels,(d,w)->{
-            String file=c.names.get(w);
-            if(c.entry.trap())FigureLibrary.selectTrap(activity,file);else FigureLibrary.select(activity,file);
-            onSelection.run();filter();
-        }).setNegativeButton("Cancelar",null).setNeutralButton("Informações",(d,w)->new AlertDialog.Builder(activity).setMessage(msg+" A identificação não garante compatibilidade no jogo.").setPositiveButton("OK",null).show()).show();
+            if(w==c.names.size())create(c.entry);else equip(c.entry,c.names.get(w));
+        }).setNegativeButton("Cancelar",null).show();
+    }
+    private void buildSwap(int initial){
+        LinearLayout body=new LinearLayout(activity);body.setOrientation(VERTICAL);body.setPadding(dp(16),dp(8),dp(16),dp(8));
+        String[] names=new String[16];for(int i=0;i<16;i++)names[i]=FigureCatalog.find(2000+i).name;
+        Spinner top=new Spinner(activity),bottom=new Spinner(activity);
+        ArrayAdapter<String> a=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_dropdown_item,names);
+        top.setAdapter(a);bottom.setAdapter(a);top.setSelection(initial-2000);bottom.setSelection(initial-2000);
+        TextView combo=label("",22,Color.WHITE);combo.setGravity(Gravity.CENTER);
+        SwapPreview preview=new SwapPreview(activity);
+        body.setBackgroundColor(0xff14181f);body.addView(label("Metade superior",14,Color.WHITE));body.addView(top);
+        body.addView(label("Metade inferior",14,Color.WHITE));body.addView(bottom);body.addView(combo);
+        body.addView(preview,new LayoutParams(-1,dp(170)));
+        TextView info=label("Prévia ilustrativa até as Splash Arts estarem disponíveis. As duas metades são salvas separadamente.",12,0xffb3bfce);
+        body.addView(info);
+        Runnable update=()->{
+            int t=top.getSelectedItemPosition(),b=bottom.getSelectedItemPosition();
+            if(t<0||b<0)return;
+            String first=names[t].substring(0,names[t].indexOf(' ')),last=names[b].substring(names[b].indexOf(' ')+1);
+            combo.setText(first+" "+last);
+            preview.setPair(2000+t,2000+b,colors[FigureCatalog.find(2000+t).element],colors[FigureCatalog.find(2000+b).element]);
+        };
+        AdapterView.OnItemSelectedListener listener=new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> p,View v,int pos,long id){update.run();}
+            public void onNothingSelected(AdapterView<?> p){}
+        };
+        top.setOnItemSelectedListener(listener);bottom.setOnItemSelectedListener(listener);update.run();
+        new AlertDialog.Builder(activity).setTitle("SWAP Force").setView(body)
+            .setNegativeButton("Cancelar",null).setPositiveButton("Preparar para o portal",(d,w)->{
+                try{
+                    String t=FigureLibrary.findOrCreate(activity,FigureVersions.base(2000+top.getSelectedItemPosition(),8192));
+                    String b=FigureLibrary.findOrCreate(activity,FigureVersions.base(1000+bottom.getSelectedItemPosition(),8192));
+                    FigureLibrary.selectPair(activity,t,b);onSelection.run();refresh();
+                }catch(Exception ex){error(ex);}
+            }).show();
     }
 }

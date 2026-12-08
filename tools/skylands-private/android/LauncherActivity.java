@@ -170,7 +170,7 @@ public final class LauncherActivity extends Activity {
                 String name=FigureLibrary.importFigure(this,uri);
                 File file=FigureLibrary.resolve(this,name);
                 FigureCatalog.Entry entry=FigureCatalog.find(FigureCatalog.id(file));
-                if(entry!=null){if(entry.trap())FigureLibrary.selectTrap(this,name);else FigureLibrary.select(this,name);}
+                if(entry!=null){if(entry.trap())FigureLibrary.selectTrap(this,name);else if(entry.id<2000||entry.id>2015)FigureLibrary.select(this,name);}
                 result="Figura importada: "+name;
             }catch(Exception e){Log.e("Skylands","Figure import",e);result="Falha ao importar figura: "+e.getMessage();}
             final String msg=result;
@@ -278,6 +278,7 @@ public final class LauncherActivity extends Activity {
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         game.putExtra("startup_trap",FigureLibrary.selectedTrap(this));
+                        game.putExtra("startup_bottom",FigureLibrary.selectedBottom(this));
                         if(selected!=null) {
                             game.setData(selected);
                             game.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

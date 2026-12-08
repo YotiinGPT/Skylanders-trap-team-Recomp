@@ -250,8 +250,19 @@ public final class SkylandsActivity extends SDLActivity {
         File trap=null;
         try {trap=FigureLibrary.resolve(this,getIntent().getStringExtra("startup_trap"));}
         catch(IOException e){Log.w("Skylands","Selected trap unavailable",e);}
-        if (character != null && character.isFile() && character.length() == 1024)
-            args.add("--portal_figure=" + character.getAbsolutePath());
+        if(character!=null){
+            try{
+                int id=FigureCatalog.id(character);
+                if(id>=2000&&id<=2015){
+                    File bottom=FigureLibrary.resolve(this,getIntent().getStringExtra("startup_bottom"));
+                    if(bottom!=null&&FigureCatalog.lowerHalf(FigureCatalog.id(bottom))){
+                        args.add("--portal_figure="+character.getAbsolutePath());
+                        args.add("--portal_swap_bottom="+bottom.getAbsolutePath());
+                    }else Log.w("Skylands","SWAP pair incomplete; choose in PORTAL menu");
+                }else if(!FigureCatalog.lowerHalf(id)&&!FigureCatalog.isTrap(character))
+                    args.add("--portal_figure="+character.getAbsolutePath());
+            }catch(IOException e){Log.w("Skylands","Startup figure unreadable",e);}
+        }
         if (FigureCatalog.isTrap(trap))
             args.add("--portal_trap=" + trap.getAbsolutePath());
         return args.toArray(new String[0]);
