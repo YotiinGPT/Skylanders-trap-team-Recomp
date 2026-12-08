@@ -27,7 +27,7 @@ final class FigureArtwork {
             if(p!=null)return p;
         }
         if(splashOnly)return null;
-        File[] roots={new File(root,"Pictures/Trap Team"),new File(root,"saves/Pictures/Trap Team")};
+        File[] roots={new File(root,"Skylanders/Pictures/Trap Team"),new File(root,"Pictures/Trap Team"),new File(root,"saves/Pictures/Trap Team"),new File(root,"saves/Skylanders/Pictures/Trap Team")};
         for(File d:roots){
             Picture p=read(new File(d,id+"-"+variant+".png"),false);
             if(p!=null)return p;
