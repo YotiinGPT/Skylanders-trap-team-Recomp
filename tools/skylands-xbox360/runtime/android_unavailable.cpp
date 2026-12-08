@@ -6,7 +6,7 @@
 
 namespace skylanders::portal {
 const char* UnusablePortalDriver() { return nullptr; }
-UsbPortal::UsbPortal() = default;
+UsbPortal::UsbPortal() : traffic_("usb-unavailable", [](const std::string&) {}, 0) {}
 UsbPortal::~UsbPortal() = default;
 void UsbPortal::Write(const Report&) {}
 Report UsbPortal::Read() { return {}; }
