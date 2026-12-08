@@ -51,6 +51,38 @@ done
 echo "Patch 0006 deferred: pinned SDK already has a different event-driven MultiWaiter; device performance is unverified."
 echo "Selected patch stack applies. Android compilation and Vulkan presentation are not validated."
 
+# Android NDK r28 libc++ lacks floating-point from_chars. Keep integer parsing intact.
+python3 - "$work/sdk/src/system/shader_constant_overrides.cpp" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+old = """bool ParseFloat(std::string_view s, float& out) {
+  if (s.empty()) return false;
+  auto r = std::from_chars(s.data(), s.data() + s.size(), out);
+  return r.ec == std::errc() && r.ptr == s.data() + s.size();
+}"""
+new = """bool ParseFloat(std::string_view s, float& out) {
+#if defined(__ANDROID__)
+  // Classic locale and no whitespace skipping; decimal debug constants only.
+  if (s.empty() || s.front() == '+') return false;
+  std::istringstream stream{std::string(s)};
+  stream.imbue(std::locale::classic());
+  float value{};
+  if (!(stream >> std::noskipws >> value) || !stream.eof() ||
+      !std::isfinite(value)) return false;
+  out = value;
+  return true;
+#else
+  if (s.empty()) return false;
+  auto r = std::from_chars(s.data(), s.data() + s.size(), out);
+  return r.ec == std::errc() && r.ptr == s.data() + s.size();
+#endif
+}"""
+assert s.count(old) == 1, "Pinned float parser changed"
+assert s.count("#include <charconv>") == 1
+p.write_text(s.replace(old, new).replace("#include <charconv>", "#include <charconv>\\n#include <cmath>\\n#include <locale>\\n#include <sstream>"))
+PY
+
 # Optional cross-build in the same disposable checkout. No game files or uploads.
 if [[ "${1:-}" == "--build-android" ]]; then
   : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to the pinned NDK}"
