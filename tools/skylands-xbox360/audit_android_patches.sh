@@ -105,6 +105,9 @@ python3 "$(dirname "${BASH_SOURCE[0]}")/adapt_xenos_shared_memory.py" "$work/sdk
 git -C "$work/sdk" apply --check "$scripts/runtime/android-plugin.patch"
 git -C "$work/sdk" apply "$scripts/runtime/android-plugin.patch"
 
+# Direct ISO read-only VFS mount and parser bounds checks.
+python3 "$scripts/adapt_direct_iso.py" "$work/sdk"
+
 # Private dependency preparation uses exactly the same tested adaptations.
 if [[ "${1:-}" == "--prepare-private-deps" || "${1:-}" == "--export-android-sources" ]]; then
   git -C "$work/sdk" submodule update --init --recursive --depth 1

@@ -17,3 +17,6 @@ O SDK fixado possui DiscImageDevice (mapeia XDVDFS somente leitura), mas Runtime
 - Montar DiscImageDevice em game:/d: e validar o XEX pelo conteúdo do dispositivo. Usar VFS também nos acessos host específicos ou um cache sob demanda apenas dos recursos realmente requeridos; nunca extrair a ISO inteira.
 - Salvar configurações, saves, figuras e shaders separadamente, fora da ISO.
 - Testar montagem e leituras em Android, depois inicialização e gameplay real. Não publicar uma build como jogável até confirmar.
+
+## Native mount implementation (next integration stage)
+`tools/skylands-xbox360/adapt_direct_iso.py` adds `skylands_iso_path` to the pinned runtime: mount the existing read-only DiscImageDevice on game:/d: instead of HostPathDevice when the argument is provided. It also adds bounds, directory cycle and recursion limits, and corrects mapped-file slice bounds. Read-only mode rejects overlays and relative writes rather than silently modifying the ISO. The runtime CI cross-build runs this adaptation. This is a source-level integration stage, not an installable APK or proof of boot. The Android launcher still deliberately disables ISO play until SAF fd hand-off, title XEX verification and host resource reads are wired and tested.
