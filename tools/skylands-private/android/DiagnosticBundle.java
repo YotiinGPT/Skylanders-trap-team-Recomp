@@ -72,7 +72,7 @@ final class DiagnosticBundle {
             .append("\nDriver selecionado: ").append(DriverManager.selected(a))
             .append("\nEspaço livre MiB: ").append(root.getUsableSpace()/(1024*1024)).append('\n');
         SharedPreferences prefs=a.getPreferences(Context.MODE_PRIVATE);
-        for(String k:new String[]{"performance_hud","limit_shader_workers","light_presentation",trim_upload_buffers","pause_background","audio_buffer","sustained_mode"})
+        for(String k:new String[]{"performance_hud","limit_shader_workers" ,"light_presentation","trim_upload_buffers","pause_background","audio_buffer","sustained_mode"})
             summary.append(k).append(": ").append(prefs.getBoolean(k,!k.equals("performance_hud"))).append('\n');
         summary.append("Origem: ").append(prefs.contains("iso_uri")?"ISO":"pasta extraída").append("\n");
         summary.append("Relato: ").append(note==null?"":note.substring(0,Math.min(2000,note.length()))).append("\n\nArquivos:\n");
