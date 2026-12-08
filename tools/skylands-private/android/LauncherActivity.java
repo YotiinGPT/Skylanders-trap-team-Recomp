@@ -3,6 +3,8 @@ package dev.skylands.nativeapp;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.net.Uri;
 import android.graphics.Color;
 import android.widget.*;
 import android.view.View;
@@ -14,7 +16,9 @@ import java.util.Locale;
 /** Launcher must never load SDL or native libraries. */
 public final class LauncherActivity extends Activity {
     private TextView status;
-    private Button play, refresh;
+    private Button play, refresh, selectIso, useFolder;
+    private static final int PICK_ISO=101;
+    private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
         File f = a.getExternalFilesDir(null);
@@ -41,6 +45,8 @@ public final class LauncherActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        String saved=getPreferences(MODE_PRIVATE).getString("iso_uri",null);
+        if(saved!=null) isoUri=Uri.parse(saved);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
@@ -54,38 +60,70 @@ public final class LauncherActivity extends Activity {
         sub.setTextColor(Color.LTGRAY); body.addView(sub);
         status = new TextView(this); status.setTextSize(16); status.setTextColor(Color.WHITE);
         status.setTextIsSelectable(true); status.setPadding(0,pad,0,pad); body.addView(status);
+        selectIso=new Button(this); selectIso.setText("Selecionar ISO original");
+        selectIso.setOnClickListener(v -> {
+            Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            picker.addCategory(Intent.CATEGORY_OPENABLE);
+            picker.setType("*/*");
+            picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(picker,PICK_ISO);
+        }); body.addView(selectIso);
+        useFolder=new Button(this); useFolder.setText("Usar pasta extraída (opcional)");
+        useFolder.setOnClickListener(v -> {
+            isoUri=null;
+            getPreferences(MODE_PRIVATE).edit().remove("iso_uri").apply();
+            check(false);
+        }); body.addView(useFolder);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
         refresh.setOnClickListener(v -> check(false)); body.addView(refresh);
         TextView info = new TextView(this); info.setTextColor(Color.LTGRAY);
-        info.setText("Nesta versão, copie o conteúdo completo do disco Xbox 360 já extraído para:\n" +
-            new File(root(this), "game").getAbsolutePath() +
-            "\n\nO importador ISO/SAF ainda não está incluído. Nenhum arquivo do jogo é fornecido.");
+        info.setText("A seleção da ISO permite verificar o disco sem copiar ou extrair arquivos. A execução direta ainda depende da montagem nativa.\n\nPasta alternativa para discos já extraídos:\n" +
+            new File(root(this), "game").getAbsolutePath());
         info.setTextIsSelectable(true); body.addView(info);
         ScrollView scroll = new ScrollView(this); scroll.addView(body); setContentView(scroll);
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
     }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=PICK_ISO || result!=RESULT_OK || data==null || data.getData()==null) return;
+        Uri uri=data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch(SecurityException e) {
+            status.setText("O provedor não permite manter acesso à ISO. Selecione um arquivo local.");
+            return;
+        }
+        isoUri=uri;
+        getPreferences(MODE_PRIVATE).edit().putString("iso_uri",uri.toString()).apply();
+        check(false);
+    }
     private void check(boolean launch) {
         if (checking) return;
-        checking = true; play.setEnabled(false); refresh.setEnabled(false);
+        checking = true; play.setEnabled(false); refresh.setEnabled(false); selectIso.setEnabled(false); useFolder.setEnabled(false);
+        final Uri selected=isoUri;
         status.setText("Verificando disco...");
         File disc = new File(root(this), "game");
         new Thread(() -> {
             String failure;
             try {
-                if (!disc.isDirectory() && !disc.mkdirs()) failure = "Não foi possível criar a pasta do jogo.";
+                if (selected!=null) {
+                    try (ParcelFileDescriptor.AutoCloseInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(java.util.Objects.requireNonNull(getContentResolver().openFileDescriptor(selected,"r")))) {
+                        failure=new XdvdfsImage(in.getChannel()).validateTrapTeam();
+                    }
+                } else if (!disc.isDirectory() && !disc.mkdirs()) failure = "Não foi possível criar a pasta do jogo.";
                 else failure = validate(disc);
             } catch (Exception e) { Log.e("Skylands", "Disc validation failed", e); failure = e.toString(); }
             final String result = failure;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                checking = false; refresh.setEnabled(true);
-                play.setEnabled(result == null);
-                status.setText(result == null ? "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar." : result);
+                checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true);
+                play.setEnabled(result == null && selected==null);
+                status.setText(result == null ? (selected!=null ? "ISO compatível: XEX e arquivo de título reconhecidos, sem extração. Montagem nativa ainda pendente." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
                 Log.i("Skylands", result == null ? "Disc preflight passed" : result);
-                if (launch && result == null) {
+                if (launch && result == null && selected==null) {
                     try { startActivity(new Intent(this, SkylandsActivity.class)); }
                     catch (RuntimeException e) {
                         Log.e("Skylands", "Could not start game activity", e);
