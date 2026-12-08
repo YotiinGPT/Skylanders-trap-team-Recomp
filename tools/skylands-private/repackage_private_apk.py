@@ -18,7 +18,9 @@ import zipfile
 LIBS = ("libc++_shared.so", "librexruntime.so", "librexgpu-xenos.so")
 TITLE = "libtrapteamrecompiled.so"
 PREFIX = "lib/arm64-v8a/"
-ALL = LIBS + (TITLE,)
+HOOKS = ("libadrenotools.so", "libhook_impl.so", "libmain_hook.so", "libfile_redirect_hook.so", "libgsl_alloc_hook.so")
+ALL = LIBS + HOOKS + (TITLE,)
+OLD = LIBS + (TITLE,)
 SHELL = ("AndroidManifest.xml", "resources.arsc", "classes.dex")
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -64,6 +66,7 @@ def main():
     p.add_argument("unsigned_output", type=Path)
     p.add_argument("--source-commit", required=True)
     p.add_argument("--readelf", default="readelf")
+    p.add_argument("--api-libs", type=Path, required=True, help="Pinned NDK sysroot/usr/lib/aarch64-linux-android/28")
     args=p.parse_args()
     if os.getenv("CI") or os.getenv("GITHUB_ACTIONS"):
         raise SystemExit("Private repackage forbidden in CI")
@@ -77,13 +80,13 @@ def main():
         h,name=line.split(maxsplit=1)
         hashes[name.lstrip("*")]=h
     new={}
-    for name in LIBS:
+    for name in LIBS + HOOKS:
         new[name]=(args.public_runtime_dir/name).read_bytes()
         if digest(new[name]) != hashes.get(name):
             raise ValueError(f"Runtime SHA-256 mismatch: {name}")
     with zipfile.ZipFile(args.old_private_apk) as z:
         if z.testzip() is not None: raise ValueError("Corrupt private APK")
-        old={name:z.read(PREFIX+name) for name in ALL}
+        old={name:z.read(PREFIX+name) for name in OLD}
     new[TITLE]=old[TITLE]
     with zipfile.ZipFile(args.public_shell_apk) as z:
         if set(z.namelist())!=set(SHELL) or z.testzip() is not None:
@@ -103,13 +106,23 @@ def main():
         # Every symbol that used to resolve inside the package must still
         # resolve; newly introduced unresolved symbols require explicit audit.
         all_new_undef=set().union(*(v[1] for v in updated.values()))
-        missing=all_new_undef-new_defs-old_platform
+        # New hook imports must resolve against the pinned Android API stubs.
+        platform_defs=set()
+        for name in set().union(*(v[2] for v in updated.values()))-set(ALL):
+            stub=args.api_libs/name
+            if not stub.is_file(): raise ValueError("Missing API 28 library: "+name)
+            dyn=subprocess.check_output([args.readelf,"--wide","--dyn-syms",str(stub)],text=True)
+            for line in dyn.splitlines():
+                f=line.split()
+                if len(f)>=8 and re.fullmatch(r"\d+:",f[0]) and f[6]!="UND" and f[4] in ("GLOBAL","WEAK"):
+                    platform_defs.add(f[7].split("@")[0])
+        missing=all_new_undef-new_defs-old_platform-platform_defs
         if missing:
             raise ValueError("New unresolved dynamic symbols: "+", ".join(sorted(missing)[:50]))
         old_needed=set().union(*(v[2] for v in previous.values()))
         new_needed=set().union(*(v[2] for v in updated.values()))
-        if new_needed-old_needed-set(ALL):
-            raise ValueError("New native dependencies: "+str(new_needed-old_needed-set(ALL)))
+        if any(not (args.api_libs/name).is_file() for name in new_needed-set(ALL)):
+            raise ValueError("Unverified platform dependency")
         if "SDL_main" not in updated[TITLE][0] or "JNI_OnLoad" not in updated["librexruntime.so"][0]:
             raise ValueError("Missing SDL entrypoint")
     if args.unsigned_output.exists(): raise FileExistsError(args.unsigned_output)

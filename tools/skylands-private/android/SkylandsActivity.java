@@ -36,12 +36,15 @@ public final class SkylandsActivity extends SDLActivity {
     }
     private ParcelFileDescriptor discFd;
     private File bootRoot;
+    private String driverCache="system";
     // SDL3 calls main() on its SDLMain thread, before nativeRunMain.
     // Keep the source FD alive until native main has returned.
     @Override protected void main() {
         Uri uri=getIntent().getData();
-        if(uri==null) { super.main(); return; }
         try {
+            driverCache=DriverManager.configure(this,getIntent().getStringExtra("driver_id"));
+            Log.i("Skylands","Selected driver cache identity: "+driverCache);
+            if(uri==null) { super.main(); return; }
             discFd=Objects.requireNonNull(getContentResolver().openFileDescriptor(uri,"r"),"ISO indisponível");
             if(discFd.getStatSize()<=0) throw new IOException("Selecione uma ISO local com acesso aleatório.");
             bootRoot=new File(getCacheDir(),"iso-boot");
@@ -64,7 +67,7 @@ public final class SkylandsActivity extends SDLActivity {
             super.main();
         } catch(Exception error) {
             Log.e("Skylands","ISO startup failed",error);
-            runOnUiThread(() -> Toast.makeText(this,"Erro ao abrir ISO: "+error.getMessage(),Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this,"Erro ao iniciar: "+error.getMessage(),Toast.LENGTH_LONG).show());
         } finally {
             if(discFd!=null) {
                 try { discFd.close(); } catch(IOException e) { Log.w("Skylands","ISO close",e); }
@@ -85,7 +88,7 @@ public final class SkylandsActivity extends SDLActivity {
         if(discFd!=null) args.add("--skylands_iso_path=/proc/self/fd/"+discFd.getFd());
         args.add("--config_file=" + new File(root,"trapteamrecomp.toml").getAbsolutePath());
         args.add("--user_data_root=" + new File(root, "saves").getAbsolutePath());
-        args.add("--cache_root=" + new File(root, "cache").getAbsolutePath());
+        args.add("--cache_root=" + new File(root, "cache/drivers/"+driverCache).getAbsolutePath());
         args.add("--log_file=" + new File(root, "skylands.log").getAbsolutePath());
         args.add("--gpu_plugin=xenos");
         args.add("--gpu_backend=vulkan");

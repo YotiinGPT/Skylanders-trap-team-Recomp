@@ -17,7 +17,9 @@ import java.util.Locale;
 public final class LauncherActivity extends Activity {
     private TextView status;
     private Button play, refresh, selectIso, useFolder;
-    private static final int PICK_ISO=101;
+    private static final int PICK_ISO=101, PICK_DRIVER=102;
+    private Button driverButton;
+    private boolean importing;
     private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
@@ -74,6 +76,10 @@ public final class LauncherActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().remove("iso_uri").apply();
             check(false);
         }); body.addView(useFolder);
+        driverButton=new Button(this);
+        updateDriverLabel();
+        driverButton.setOnClickListener(v -> chooseDriver());
+        body.addView(driverButton);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -86,8 +92,55 @@ public final class LauncherActivity extends Activity {
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
     }
+    private void updateDriverLabel(){
+        String id=DriverManager.selected(this),label="Sistema";
+        if(!id.equals("system"))try{label=DriverManager.load(this,id).name;}catch(Exception e){label="Inválido — selecione Sistema";}
+        driverButton.setText("Driver Vulkan: "+label);
+    }
+    private void chooseDriver(){
+        if(checking||importing)return;
+        java.util.ArrayList<DriverManager.Driver> drivers=DriverManager.list(this);
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        labels.add("Driver do sistema");
+        for(DriverManager.Driver d:drivers)labels.add(d.name);
+        labels.add("Importar driver ZIP...");
+        new android.app.AlertDialog.Builder(this).setTitle("Driver gráfico (experimental)")
+            .setItems(labels.toArray(new String[0]),(dialog,which)->{
+                if(which==labels.size()-1){
+                    new android.app.AlertDialog.Builder(this).setTitle("Importar código nativo")
+                        .setMessage("Drivers ZIP contêm bibliotecas executáveis. Use somente arquivos de fontes confiáveis. A verificação ARM64 não comprova a segurança ou compatibilidade. O driver do sistema continua disponível.")
+                        .setNegativeButton("Cancelar",null).setPositiveButton("Selecionar ZIP",(d,w)->{
+                            Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                            picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("*/*");
+                            startActivityForResult(picker,PICK_DRIVER);
+                        }).show();
+                }else{
+                    DriverManager.select(this,which==0?"system":drivers.get(which-1).id);
+                    updateDriverLabel();
+                }
+            }).show();
+    }
+    private void importDriver(Uri uri){
+        if(checking||importing)return;
+        importing=true;driverButton.setEnabled(false);play.setEnabled(false);
+        new Thread(()->{
+            String result;
+            try{
+                DriverManager.Driver d=DriverManager.install(this,uri);
+                DriverManager.select(this,d.id);
+                result="Driver instalado: "+d.name;
+            }catch(Exception e){Log.e("Skylands","Driver import",e);result="Falha ao importar: "+e.getMessage();}
+            final String msg=result;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                importing=false;driverButton.setEnabled(true);updateDriverLabel();
+                Toast.makeText(this,msg,Toast.LENGTH_LONG).show();check(false);
+            });
+        },"Skylands-driver-import").start();
+    }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==PICK_DRIVER){if(result==RESULT_OK&&data!=null&&data.getData()!=null)importDriver(data.getData());return;}
         if(request!=PICK_ISO || result!=RESULT_OK || data==null || data.getData()==null) return;
         Uri uri=data.getData();
         try {
@@ -101,9 +154,10 @@ public final class LauncherActivity extends Activity {
         check(false);
     }
     private void check(boolean launch) {
-        if (checking) return;
+        if (checking||importing) return;
         checking = true; play.setEnabled(false); refresh.setEnabled(false); selectIso.setEnabled(false); useFolder.setEnabled(false);
         final Uri selected=isoUri;
+        driverButton.setEnabled(false);
         status.setText("Verificando disco...");
         File disc = new File(root(this), "game");
         new Thread(() -> {
@@ -119,13 +173,14 @@ public final class LauncherActivity extends Activity {
             final String result = failure;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true);
+                checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true); driverButton.setEnabled(true);
                 play.setEnabled(result == null);
                 status.setText(result == null ? (selected!=null ? "ISO reconhecida. Pronto para tentar iniciar o jogo (montagem experimental)." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
                 Log.i("Skylands", result == null ? "Disc preflight passed" : result);
                 if (launch && result == null) {
                     try {
                         Intent game=new Intent(this,SkylandsActivity.class);
+                        game.putExtra("driver_id",DriverManager.selected(this));
                         if(selected!=null) {
                             game.setData(selected);
                             game.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

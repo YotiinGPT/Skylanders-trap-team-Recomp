@@ -51,15 +51,18 @@ jobs:
         run: |
           bash -n tools/skylands-xbox360/audit_android_patches.sh
           bash tools/skylands-xbox360/audit_android_patches.sh --build-android "$RUNNER_TEMP/skylands-runtime-stage"
+      - name: Build pinned AdrenoTools and native hooks
+        run: bash tools/skylands-xbox360/build_android_driver.sh "$RUNNER_TEMP/skylands-runtime-stage"
       - name: Export public runtime libraries only
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/skylands-runtime-export"
           mkdir "$out"
-          for lib in libc++_shared.so librexruntime.so librexgpu-xenos.so; do
+          for lib in libc++_shared.so librexruntime.so librexgpu-xenos.so libadrenotools.so libhook_impl.so libmain_hook.so libfile_redirect_hook.so libgsl_alloc_hook.so; do
             cp "$RUNNER_TEMP/skylands-runtime-stage/$lib" "$out/$lib"
             "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-debug "$out/$lib"
           done
+          cp "$RUNNER_TEMP/skylands-runtime-stage/"{ADRENOTOOLS-LICENSE.txt,LINKERNSBYPASS-LICENSE.txt,DRIVER-PROVENANCE.txt} "$out/"
           cp "$ANDROID_NDK_HOME/NOTICE" "$out/NDK-NOTICE.txt"
           printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
           printf '%s\n' 'Public ReXGlue/Xenos runtime only; no game binaries or disc data.' > "$out/README.txt"

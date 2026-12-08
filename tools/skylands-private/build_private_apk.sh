@@ -105,6 +105,7 @@ done
 "$ndk_bin/bin/llvm-nm" -D --defined-only "$stage/libtrapteamrecompiled.so" > "$out/game-exports.txt"
 grep -Eq '[[:space:]]SDL_main$' "$out/game-exports.txt"
 python3 "$scripts/../skylands-xbox360/verify_runtime_elf.py" "$stage" "$ndk_bin/sysroot/usr/lib/aarch64-linux-android/28" --readelf "$ndk_bin/bin/llvm-readelf" --game
+bash "$scripts/../skylands-xbox360/build_android_driver.sh" "$stage"
 touch "$out/native-verified.stamp"
 fi
 test -f "$out/native-verified.stamp"
