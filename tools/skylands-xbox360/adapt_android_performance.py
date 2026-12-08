@@ -137,6 +137,8 @@ bool AndroidNativeWindowSurface::GetSizeImpl(uint32_t& width_out, uint32_t& heig
   }"""),
 ])
 edit("src/ui/window_sdl.cpp", [
+    ("#elif REX_PLATFORM_ANDROID\n#include <rex/ui/surface_android.h>",
+     "#elif REX_PLATFORM_ANDROID\n#include <android/native_window.h>\n#include <rex/ui/surface_android.h>"),
     ("""    auto* native_window = static_cast<ANativeWindow*>(SDL_GetPointerProperty(
         SDL_GetWindowProperties(sdl_window_), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr));
     if (native_window) {
