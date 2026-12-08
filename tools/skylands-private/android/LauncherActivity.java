@@ -30,7 +30,7 @@ public final class LauncherActivity extends Activity {
     private TextView gameState;
     private int currentPage=0;
     private FigureCatalogView catalogPage;
-    private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
+    private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground,sleepPacing;
     private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
@@ -137,6 +137,12 @@ public final class LauncherActivity extends Activity {
         pauseBackground.setChecked(getPreferences(MODE_PRIVATE).getBoolean("pause_background",true));
         pauseBackground.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("pause_background",on).apply());
         settings.addView(pauseBackground);
+        sleepPacing=new CheckBox(this);
+        sleepPacing.setText("Limitador 30 FPS: espera de baixo consumo (teste A/B)");
+        sleepPacing.setTextColor(Color.WHITE);
+        sleepPacing.setChecked(getPreferences(MODE_PRIVATE).getBoolean("sleep_pacing",true));
+        sleepPacing.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("sleep_pacing",on).apply());
+        settings.addView(sleepPacing);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); hero.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -334,6 +340,7 @@ public final class LauncherActivity extends Activity {
                         game.putExtra("light_presentation",lightPresentation.isChecked());
                         game.putExtra("trim_upload_buffers",trimUploadBuffers.isChecked());
                         game.putExtra("pause_background",pauseBackground.isChecked());
+                        game.putExtra("sleep_pacing",sleepPacing.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         game.putExtra("startup_trap",FigureLibrary.selectedTrap(this));

@@ -234,6 +234,7 @@ public final class SkylandsActivity extends SDLActivity {
         args.add("--gpu_plugin=xenos");
         args.add("--gpu_backend=vulkan");
         args.add("--frame_rate_limit=30");
+        args.add("--skylands_sleep_pacing="+getIntent().getBooleanExtra("sleep_pacing",true));
         // Independent A/B options, confirmed CVars in the pinned SDK.
         boolean limitWorkers=getIntent().getBooleanExtra("limit_shader_workers",true);
         boolean lightOutput=getIntent().getBooleanExtra("light_presentation",true);

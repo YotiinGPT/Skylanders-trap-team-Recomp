@@ -33,11 +33,13 @@ final class ThermalJournal {
     private ScheduledFuture<?> task;
     private boolean warned;
     private long lastCpu=-1,lastWall=-1;
-    private final AtomicFile file;
+    private final AtomicFile file,historyFile;
+    private final java.util.ArrayDeque<String> history=new java.util.ArrayDeque<>();
     ThermalJournal(Activity a){
         activity=a;File root=a.getExternalFilesDir(null);
         if(root==null)root=a.getFilesDir();
         file=new AtomicFile(new File(root,"skylands-perf-last.txt"));
+        historyFile=new AtomicFile(new File(root,"skylands-perf-history.txt"));
     }
     synchronized void start(){
         if(worker.isShutdown()||task!=null)return;
@@ -73,6 +75,14 @@ final class ThermalJournal {
             FileOutputStream out=null;
             try{out=file.startWrite();out.write(msg.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;}
             catch(Exception e){if(out!=null)file.failWrite(out);Log.w("Skylands","Thermal journal write failed",e);}
+            history.addLast(msg);
+            while(history.size()>30)history.removeFirst();
+            FileOutputStream historyOut=null;
+            try{
+                historyOut=historyFile.startWrite();
+                for(String sample:history)historyOut.write(sample.getBytes(StandardCharsets.UTF_8));
+                historyFile.finishWrite(historyOut);historyOut=null;
+            }catch(Exception e){if(historyOut!=null)historyFile.failWrite(historyOut);Log.w("Skylands","Performance history write failed",e);}
             Log.i("SkylandsPerf",msg.trim());
             if(thermal>=3&&!warned){
                 warned=true;
