@@ -1,6 +1,7 @@
 package dev.skylands.nativeapp;
 
 import android.app.AlertDialog;
+import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
