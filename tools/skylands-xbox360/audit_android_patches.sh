@@ -83,6 +83,9 @@ assert s.count("#include <charconv>") == 1
 p.write_text(s.replace(old, new).replace("#include <charconv>", "#include <charconv>\\n#include <cmath>\\n#include <locale>\\n#include <sstream>"))
 PY
 
+# NDK r28 libc++ lacks atomic_ref; use the existing synchronized Xenos path.
+python3 "$(dirname "${BASH_SOURCE[0]}")/adapt_xenos_shared_memory.py" "$work/sdk"
+
 # Optional cross-build in the same disposable checkout. No game files or uploads.
 if [[ "${1:-}" == "--build-android" ]]; then
   : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to the pinned NDK}"
