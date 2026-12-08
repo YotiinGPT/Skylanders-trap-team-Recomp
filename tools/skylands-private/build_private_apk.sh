@@ -43,6 +43,16 @@ with tarfile.open(archive, "r:gz") as t:
     t.extractall(target, filter="data")
 for name in ("sdk", "portal"):
     assert (target / name / "CMakeLists.txt").is_file()
+# The verified source-only archive deliberately excludes Git metadata.
+# Retain the SDK's missing-submodule check, but check the extracted content.
+cmake = target / "sdk/thirdparty/CMakeLists.txt"
+text = cmake.read_text()
+old = '    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${submodule}/.git")'
+new = ('    file(GLOB _skylands_members "${CMAKE_CURRENT_SOURCE_DIR}/${submodule}/*")\n'
+       '    if(NOT _skylands_members)')
+if text.count(old) != 1:
+    raise RuntimeError("Unexpected pinned SDK submodule check")
+cmake.write_text(text.replace(old, new))
 PY
 else
   bash "$scripts/../skylands-xbox360/audit_android_patches.sh" --prepare-private-deps "$out/deps" > "$out/deps.log" 2>&1
@@ -72,7 +82,7 @@ fi
 cmake -S "$work" "${precompiled_args[@]}" -B "$out/build" -G Ninja \
   -DREXSDK_DIR="$sdk" -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \
-  -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DREXGLUE_RECOMP_DEBUG_INFO=none \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DREXGLUE_RECOMP_DEBUG_INFO=none -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
   -DCMAKE_BUILD_TYPE=Release -DREXGLUE_USE_VULKAN=ON -DREXGLUE_USE_D3D12=OFF \
   -DREXGLUE_BUILD_NATIVE_GPU=OFF -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_ENABLE_FIDELITYFX=OFF \
   -DREXGLUE_BUILD_TESTS=OFF -DSKYLANDERS_PORTAL_TESTS=OFF > "$out/configure.log" 2>&1
