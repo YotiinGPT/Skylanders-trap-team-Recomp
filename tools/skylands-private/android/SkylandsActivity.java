@@ -136,12 +136,16 @@ public final class SkylandsActivity extends SDLActivity {
         args.add("--frame_rate_limit=30");
         Log.i("Skylands", "Starting native entry with game root " + new File(root, "game"));
         args.add("--portal_mode=software");
+        args.add("--guide_button=true");
+        args.add("--portal_menu_open_buttons=guide,back+start,hold_back");
         File figures = new File(root, "Figures");
         figures.mkdirs();
         args.add("--portal_figures_dir=" + figures.getAbsolutePath());
-        File character = new File(figures, "starter.dump");
+        File character = null;
+        try {character=FigureLibrary.resolve(this,getIntent().getStringExtra("startup_figure"));}
+        catch(IOException e){Log.w("Skylands","Selected figure unavailable",e);}
         File trap = new File(figures, "trap.dump");
-        if (character.isFile() && character.length() == 1024)
+        if (character != null && character.isFile() && character.length() == 1024)
             args.add("--portal_figure=" + character.getAbsolutePath());
         if (trap.isFile() && trap.length() == 1024)
             args.add("--portal_trap=" + trap.getAbsolutePath());

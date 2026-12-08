@@ -3,6 +3,7 @@
 // Included by the pinned SDK input_system.cpp only on Android.
 #include <jni.h>
 #include <atomic>
+#include <chrono>
 #include <android/log.h>
 #include <mutex>
 #include <deque>
@@ -18,6 +19,7 @@ struct TouchState {
   bool enabled=false;
   X_INPUT_STATE state{};
   uint32_t packet=0;
+  std::chrono::steady_clock::time_point guide_until{};
   std::deque<X_INPUT_KEYSTROKE> events;
 };
 // The Android game process owns this state; avoid destroying its mutex while JNI callbacks may still arrive.
@@ -45,7 +47,9 @@ void Update(bool enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry) 
   auto& s=Shared();std::lock_guard lock(s.mutex);
   X_INPUT_GAMEPAD next{};
   if(enabled) {
-    next.buttons=static_cast<uint16_t>(buttons&0xf3ff);
+    next.buttons=static_cast<uint16_t>(buttons&0xf7ff);
+    if ((buttons & X_INPUT_GAMEPAD_GUIDE) && !(static_cast<uint16_t>(s.state.gamepad.buttons) & X_INPUT_GAMEPAD_GUIDE))
+      s.guide_until=std::chrono::steady_clock::now()+std::chrono::milliseconds(180);
     next.left_trigger=static_cast<uint8_t>(std::clamp(lt,0,255));
     next.right_trigger=static_cast<uint8_t>(std::clamp(rt,0,255));
     next.thumb_lx=static_cast<int16_t>(std::clamp(lx,-32767,32767));
@@ -53,6 +57,7 @@ void Update(bool enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry) 
     next.thumb_rx=static_cast<int16_t>(std::clamp(rx,-32767,32767));
     next.thumb_ry=static_cast<int16_t>(std::clamp(ry,-32767,32767));
   }
+  if(!enabled) s.guide_until={};
   if(!enabled || !s.enabled) s.events.clear();
   else {
     const auto before=static_cast<uint16_t>(s.state.gamepad.buttons);
@@ -79,7 +84,9 @@ class TouchInputDriver final:public InputDriver {
   X_RESULT GetDeviceState(DeviceId id,X_INPUT_STATE* out) override {
     auto& s=Shared();std::lock_guard lock(s.mutex);
     if(id!=kTouchDevice||!s.enabled)return X_ERROR_DEVICE_NOT_CONNECTED;
-    if(out){*out=s.state;if(!is_active())out->gamepad={};
+    if(out){*out=s.state;
+      if(std::chrono::steady_clock::now()<s.guide_until) out->gamepad.buttons=static_cast<uint16_t>(out->gamepad.buttons)|X_INPUT_GAMEPAD_GUIDE;
+      if(!is_active())out->gamepad={};
       static std::atomic<bool> first_poll{false};
       if (static_cast<uint16_t>(out->gamepad.buttons) && !first_poll.exchange(true))
         __android_log_print(ANDROID_LOG_INFO,"Skylands","Touch: first non-neutral state consumed by SDL input path");
@@ -89,7 +96,7 @@ class TouchInputDriver final:public InputDriver {
   X_RESULT GetDeviceCapabilities(DeviceId id,uint32_t,X_INPUT_CAPABILITIES* out) override {
     auto& s=Shared();std::lock_guard lock(s.mutex);
     if(id!=kTouchDevice||!s.enabled)return X_ERROR_DEVICE_NOT_CONNECTED;
-    if(out){*out={};out->type=1;out->sub_type=1;out->gamepad.buttons=0xf3ff;
+    if(out){*out={};out->type=1;out->sub_type=1;out->gamepad.buttons=0xf7ff;
       out->gamepad.left_trigger=out->gamepad.right_trigger=255;
       out->gamepad.thumb_lx=out->gamepad.thumb_ly=out->gamepad.thumb_rx=out->gamepad.thumb_ry=32767;}
     return X_ERROR_SUCCESS;

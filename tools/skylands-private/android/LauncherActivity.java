@@ -17,8 +17,8 @@ import java.util.Locale;
 public final class LauncherActivity extends Activity {
     private TextView status;
     private Button play, refresh, selectIso, useFolder;
-    private static final int PICK_ISO=101, PICK_DRIVER=102;
-    private Button driverButton;
+    private static final int PICK_ISO=101, PICK_DRIVER=102, PICK_FIGURE=103;
+    private Button driverButton,figureButton;
     private boolean importing;
     private Uri isoUri;
     private boolean checking;
@@ -80,6 +80,8 @@ public final class LauncherActivity extends Activity {
         updateDriverLabel();
         driverButton.setOnClickListener(v -> chooseDriver());
         body.addView(driverButton);
+        figureButton=new Button(this);updateFigureLabel();
+        figureButton.setOnClickListener(v->chooseFigure());body.addView(figureButton);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -91,6 +93,45 @@ public final class LauncherActivity extends Activity {
         ScrollView scroll = new ScrollView(this); scroll.addView(body); setContentView(scroll);
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
+    }
+    private void updateFigureLabel(){
+        String name=FigureLibrary.selected(this);
+        figureButton.setText("Portal inicial: "+(name.isEmpty()?"Escolher no jogo":name));
+    }
+    private void chooseFigure(){
+        if(checking||importing)return;
+        java.util.List<String> figures=FigureLibrary.list(this);
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        labels.add("Escolher no jogo (botão PORTAL)");
+        labels.addAll(figures);
+        labels.add("Importar figura própria (.dump / 1024 bytes)...");
+        new android.app.AlertDialog.Builder(this).setTitle("Skylanders — Portal virtual")
+            .setItems(labels.toArray(new String[0]),(dialog,which)->{
+                if(which==labels.size()-1){
+                    Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("*/*");
+                    startActivityForResult(picker,PICK_FIGURE);
+                }else{
+                    FigureLibrary.select(this,which==0?"":figures.get(which-1));updateFigureLabel();
+                }
+            }).show();
+    }
+    private void importFigure(Uri uri){
+        if(checking||importing)return;
+        importing=true;figureButton.setEnabled(false);play.setEnabled(false);
+        new Thread(()->{
+            String result;
+            try {
+                String name=FigureLibrary.importFigure(this,uri);
+                FigureLibrary.select(this,name);result="Figura importada: "+name;
+            }catch(Exception e){Log.e("Skylands","Figure import",e);result="Falha ao importar figura: "+e.getMessage();}
+            final String msg=result;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                importing=false;figureButton.setEnabled(true);updateFigureLabel();
+                Toast.makeText(this,msg,Toast.LENGTH_LONG).show();check(false);
+            });
+        },"Skylands-figure-import").start();
     }
     private void updateDriverLabel(){
         String id=DriverManager.selected(this),label="Sistema";
@@ -140,6 +181,7 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==PICK_FIGURE){if(result==RESULT_OK&&data!=null&&data.getData()!=null)importFigure(data.getData());return;}
         if(request==PICK_DRIVER){if(result==RESULT_OK&&data!=null&&data.getData()!=null)importDriver(data.getData());return;}
         if(request!=PICK_ISO || result!=RESULT_OK || data==null || data.getData()==null) return;
         Uri uri=data.getData();
@@ -157,7 +199,7 @@ public final class LauncherActivity extends Activity {
         if (checking||importing) return;
         checking = true; play.setEnabled(false); refresh.setEnabled(false); selectIso.setEnabled(false); useFolder.setEnabled(false);
         final Uri selected=isoUri;
-        driverButton.setEnabled(false);
+        driverButton.setEnabled(false);figureButton.setEnabled(false);
         status.setText("Verificando disco...");
         File disc = new File(root(this), "game");
         new Thread(() -> {
@@ -173,7 +215,7 @@ public final class LauncherActivity extends Activity {
             final String result = failure;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true); driverButton.setEnabled(true);
+                checking = false; refresh.setEnabled(true); selectIso.setEnabled(true); useFolder.setEnabled(true); driverButton.setEnabled(true);figureButton.setEnabled(true);
                 play.setEnabled(result == null);
                 status.setText(result == null ? (selected!=null ? "ISO reconhecida. Pronto para tentar iniciar o jogo (montagem experimental)." : "XEX e arquivo de título reconhecidos. Pronto para tentar iniciar.") : result);
                 Log.i("Skylands", result == null ? "Disc preflight passed" : result);
@@ -181,6 +223,7 @@ public final class LauncherActivity extends Activity {
                     try {
                         Intent game=new Intent(this,SkylandsActivity.class);
                         game.putExtra("driver_id",DriverManager.selected(this));
+                        game.putExtra("startup_figure",FigureLibrary.selected(this));
                         if(selected!=null) {
                             game.setData(selected);
                             game.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

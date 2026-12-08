@@ -14,7 +14,7 @@ import java.util.ArrayList;
 final class TouchPadView extends View {
     private static final int LEFT=-1, RIGHT=-2, LT=-3, RT=-4, TOGGLE=-5;
     private static final int UP=1, DOWN=2, DP_LEFT=4, DP_RIGHT=8, START=16, BACK=32,
-        LS=64, RS=128, LB=256, RB=512, A=4096, B=8192, X=16384, Y=32768;
+        LS=64, RS=128, LB=256, RB=512, GUIDE=1024, A=4096, B=8192, X=16384, Y=32768;
     private static final class Control {
         int id; String label; float x,y,r;
         Control(int id,String label,float x,float y,float r) {
@@ -44,7 +44,8 @@ final class TouchPadView extends View {
         float u=Math.min(w,h)/100f;
         if(u<=0) return;
         float L=18*u,R=w-18*u;
-        add(TOGGLE,"TOUCH",w/2f,7*u,6*u);
+        add(TOGGLE,"TOUCH",w/2f-10*u,7*u,6*u);
+        add(GUIDE,"PORTAL",w/2f+10*u,7*u,7*u);
         add(LT,"LT",9*u,12*u,6*u); add(LB,"LB",23*u,12*u,6*u);
         add(RT,"RT",w-9*u,12*u,6*u); add(RB,"RB",w-23*u,12*u,6*u);
         add(LEFT,"L",L,h-22*u,12*u); add(RIGHT,"R",w-39*u,h-17*u,10*u);
