@@ -67,6 +67,9 @@ final class ThermalJournal {
                 battery==Integer.MIN_VALUE?"N/D":String.format(Locale.ROOT,"%.1f",battery/10f),
                 thermal<0?"N/D":Integer.toString(thermal),
                 Float.isNaN(headroom)?"N/D":String.format(Locale.ROOT,"%.2f",headroom));
+            double[] frames=SkylandsActivity.frameStats();
+            if(frames!=null&&frames.length==4)
+                msg+=String.format(Locale.ROOT,"guest_fps=%.2f guest_avg_ms=%.2f guest_p95_ms=%.2f last_swap_age_ms=%.2f (-1 unavailable)\n",frames[0],frames[1],frames[2],frames[3]);
             FileOutputStream out=null;
             try{out=file.startWrite();out.write(msg.getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;}
             catch(Exception e){if(out!=null)file.failWrite(out);Log.w("Skylands","Thermal journal write failed",e);}

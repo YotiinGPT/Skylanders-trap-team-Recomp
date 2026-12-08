@@ -32,6 +32,12 @@ public final class SkylandsActivity extends SDLActivity {
     };
     private final java.util.concurrent.atomic.AtomicBoolean exitRequested=new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean watchdogStarted=new java.util.concurrent.atomic.AtomicBoolean(false);
+    static native double[] nativeFrameStats();
+    static native void nativeBackgroundHold(boolean held);
+    static double[] frameStats(){try{return nativeFrameStats();}catch(UnsatisfiedLinkError e){return null;}}
+    private void holdBackground(boolean held){
+        try{nativeBackgroundHold(held);}catch(UnsatisfiedLinkError e){Log.w("Skylands","Background hold not available");}
+    }
     static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -57,6 +63,7 @@ public final class SkylandsActivity extends SDLActivity {
         }
     }
     @Override protected void onResume(){
+        holdBackground(false);
         super.onResume();
         if(thermalJournal!=null)thermalJournal.start();
         if(performanceHud!=null){
@@ -94,8 +101,14 @@ public final class SkylandsActivity extends SDLActivity {
                 }
             }
         }catch(RuntimeException e){/* Missing data must stay unavailable. */}
-        // Do not substitute display refresh rate or Java view frames for native game frames.
-        performanceHud.setText("FPS N/D   |   Frametime N/D\nCPU jogo "+cpuText+"   |   GPU N/D\nCPU °C N/D   |   GPU °C N/D\nBateria "+battery+" / "+batteryTemp+"   |   Térmico "+thermal);
+        // Native VdSwap is guest cadence, not GPU execution time or displayed unique frames.
+        double[] f=frameStats();
+        String frame="FPS jogo N/D | Frametime N/D";
+        if(f!=null&&f.length==4&&f[0]>=0){
+            frame=f[0]==0?"FPS jogo 0 | sem novos frames":
+                String.format(java.util.Locale.ROOT,"FPS jogo %.1f | %.1f ms (P95 %.1f)",f[0],f[1],f[2]);
+        }
+        performanceHud.setText(frame+"\nCPU jogo "+cpuText+"   |   GPU N/D\nCPU °C N/D   |   GPU °C N/D\nBateria "+battery+" / "+batteryTemp+"   |   Térmico "+thermal);
     }
     @Override public void onBackPressed() {
         if(exitRequested.get())return;
@@ -120,6 +133,7 @@ public final class SkylandsActivity extends SDLActivity {
     }
     private void requestGameExit(){
         if(!exitRequested.compareAndSet(false,true))return;
+        holdBackground(false);
         if(touchPad!=null)touchPad.clear();
         startExitWatchdog();
         Toast.makeText(this,"Encerrando jogo e salvando cache...",Toast.LENGTH_SHORT).show();
@@ -132,7 +146,12 @@ public final class SkylandsActivity extends SDLActivity {
             }catch(Throwable e){Log.e("Skylands","Native quit failed",e);}
         },"Skylands-quit-request").start();
     }
+    @Override protected void onStop(){
+        if(!exitRequested.get()&&!isFinishing()&&getIntent().getBooleanExtra("pause_background",true))holdBackground(true);
+        super.onStop();
+    }
     @Override protected void onDestroy(){
+        holdBackground(false);
         hudHandler.removeCallbacks(hudTick);
         if(thermalJournal!=null)thermalJournal.close();
         if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
@@ -211,6 +230,7 @@ public final class SkylandsActivity extends SDLActivity {
         boolean limitWorkers=getIntent().getBooleanExtra("limit_shader_workers",true);
         boolean lightOutput=getIntent().getBooleanExtra("light_presentation",true);
         if(limitWorkers)args.add("--vulkan_pipeline_creation_threads=2");
+        args.add("--skylands_upload_free_mb="+(getIntent().getBooleanExtra("trim_upload_buffers",true)?16:0));
         if(lightOutput){
             args.add("--present_effect=bilinear");
             args.add("--present_dither=false");

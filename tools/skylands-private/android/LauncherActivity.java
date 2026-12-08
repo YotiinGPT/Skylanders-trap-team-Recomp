@@ -20,7 +20,7 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_ISO=101, PICK_DRIVER=102, PICK_FIGURE=103;
     private Button driverButton,figureButton;
     private boolean importing;
-    private CheckBox performanceHud,limitShaderWorkers,lightPresentation;
+    private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
     private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
@@ -101,6 +101,18 @@ public final class LauncherActivity extends Activity {
         lightPresentation.setChecked(getPreferences(MODE_PRIVATE).getBoolean("light_presentation",true));
         lightPresentation.setOnCheckedChangeListener((button,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("light_presentation",on).apply());
         body.addView(lightPresentation);
+        trimUploadBuffers=new CheckBox(this);
+        trimUploadBuffers.setText("Memória: liberar buffers Vulkan ociosos (experimental)");
+        trimUploadBuffers.setTextColor(Color.WHITE);
+        trimUploadBuffers.setChecked(getPreferences(MODE_PRIVATE).getBoolean("trim_upload_buffers",true));
+        trimUploadBuffers.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("trim_upload_buffers",on).apply());
+        body.addView(trimUploadBuffers);
+        pauseBackground=new CheckBox(this);
+        pauseBackground.setText("Pausar frames em segundo plano (experimental)");
+        pauseBackground.setTextColor(Color.WHITE);
+        pauseBackground.setChecked(getPreferences(MODE_PRIVATE).getBoolean("pause_background",true));
+        pauseBackground.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("pause_background",on).apply());
+        body.addView(pauseBackground);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -244,6 +256,8 @@ public final class LauncherActivity extends Activity {
                         game.putExtra("performance_hud",performanceHud.isChecked());
                         game.putExtra("limit_shader_workers",limitShaderWorkers.isChecked());
                         game.putExtra("light_presentation",lightPresentation.isChecked());
+                        game.putExtra("trim_upload_buffers",trimUploadBuffers.isChecked());
+                        game.putExtra("pause_background",pauseBackground.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         if(selected!=null) {

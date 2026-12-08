@@ -109,6 +109,7 @@ git -C "$work/sdk" apply "$scripts/runtime/android-plugin.patch"
 python3 "$scripts/adapt_direct_iso.py" "$work/sdk"
 python3 "$scripts/adapt_android_touch.py" "$work/sdk"
 python3 "$scripts/adapt_android_driver.py" "$work/sdk"
+python3 "$scripts/adapt_android_performance.py" "$work/sdk"
 
 # Private dependency preparation uses exactly the same tested adaptations.
 if [[ "${1:-}" == "--prepare-private-deps" || "${1:-}" == "--export-android-sources" ]]; then
