@@ -70,3 +70,13 @@ The current chat execution environment has Clang 17, no ReXGlue binary, no NDK a
 Host CI run 48042929991 failed at memory.cpp (SSSE3 _mm_shuffle_epi8 target feature missing, reached 564/814). Restore the architecture baselines from the pinned SDK CMakePresets.json: -march=x86-64-v2 for C and C++ on x86_64, -march=armv8-a on aarch64. No SDK source modifications or Android changes. The fix must pass the next host build before claiming a usable compiler.
 
 Host CI run 48044152725 passed the earlier SSSE3 failure but stopped at map_parser.cpp (std::expected/std::unexpected unavailable with Clang 18 and the selected libstdc++; 699/814 observed). Use Clang 20 as in the pinned upstream .github/workflows/_build-platform.yaml, retaining the architecture flags. The host builder now compiles and executes a small C++23 probe (expected, format, atomic_ref, SSSE3 on x86) before fetching/building the SDK. The actual host compile remains to be validated. No game input, Android runtime, or signing key is changed.
+
+## Reusable host compiler / offline private codegen
+
+Host tool build run 48045167651 passed with Clang 20, including executable link and codegen CLI. It uploaded only reports. The host workflow now exports a reusable Linux x86-64 kit with rexglue, librexruntime.so, exact public title sources, corresponding SDK/dependency source archive and checksums. No XEX, generated title code or title library enters CI. Use only the kit from the trusted workflow; SHA256SUMS detects corruption, not malicious replacement. Extract it, restore executable permission (chmod +x rexglue), then invoke in an offline private environment:
+
+```sh
+python3 tools/skylands-private/prepare_private_codegen.py --host-bundle /private/host-kit --xex /private/default.xex --workspace /private/trapteam-work
+```
+
+This replaces the network fetch of the title source and the need for a fresh host compiler checkout. The archive excludes installer binaries; Android build still needs patched dependencies and NDK. The kit build, offline codegen and actual game compile have not yet been validated. Preserve the permanent signing key and keep generated code private.

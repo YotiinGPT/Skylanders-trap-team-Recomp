@@ -4,6 +4,7 @@ on:
     branches: [skylands-xbox360-probe]
     paths:
       - 'tools/skylands-private/build_host_rexglue.sh'
+      - 'tools/skylands-private/package_host_bundle.sh'
       - '.github/workflows/skylands-host-codegen.yml'
   workflow_dispatch:
 permissions:
@@ -60,4 +61,14 @@ jobs:
         with:
           name: skylands-host-codegen-build-report
           path: out/host-report/
+          if-no-files-found: error
+      - name: Package reusable public-source host compiler kit
+        run: |
+          bash -n tools/skylands-private/package_host_bundle.sh
+          bash tools/skylands-private/package_host_bundle.sh "$RUNNER_TEMP/rex-sdk" "$PWD/out/host-kit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-host-codegen-kit-linux-amd64
+          path: out/host-kit/
+          compression-level: 0
           if-no-files-found: error
