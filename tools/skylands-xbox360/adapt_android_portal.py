@@ -92,3 +92,50 @@ cmake.write_text(c)
 (root / "src/portal/usb/android_unavailable.cpp").write_text(
     (Path(__file__).parent / "runtime/android_unavailable.cpp").read_text())
 print("Android production portal defaults to software; startup trap slot enabled.")
+
+# Android-only visual pacing. Keep game-prompt reveal, cancellation, slot writes
+# and the existing busy/fallback safety gate intact. No change to input semantics.
+menu = root / "src/portal_rex/portal_menu.cpp"
+m = menu.read_text()
+def menu_once(old, new):
+    global m
+    if m.count(old) != 1:
+        raise RuntimeError("Pinned portal menu changed: " + old[:100])
+    m = m.replace(old, new)
+
+# When a title supplies the zoom-out signal, start the transition earlier.
+# Trap Team primarily uses its own prompt watcher; that path is left intact.
+menu_once(
+    '    if (!revealed_) reveal_at_ = Clock::now() + std::chrono::milliseconds(600);',
+    '''#if defined(__ANDROID__)
+    if (!revealed_ && !reveal_at_) reveal_at_ = Clock::now() + std::chrono::milliseconds(350);
+#else
+    if (!revealed_) reveal_at_ = Clock::now() + std::chrono::milliseconds(600);
+#endif''')
+menu_once(
+    '''    // Fades in over 0.2 s.
+    FadeVertices(dl, first_vertex,
+                 std::chrono::duration<float>(Clock::now() - reveal_time_).count() / 0.2f);''',
+    '''#if defined(__ANDROID__)
+    // Smoothstep avoids the abrupt start/end of a linear fade; use elapsed
+    // steady-clock time so pacing is independent of the device frame rate.
+    const float t = std::clamp(
+        std::chrono::duration<float>(Clock::now() - reveal_time_).count() / 0.26f,
+        0.0f, 1.0f);
+    FadeVertices(dl, first_vertex, t * t * (3.0f - 2.0f * t));
+#else
+    // Fades in over 0.2 s.
+    FadeVertices(dl, first_vertex,
+                 std::chrono::duration<float>(Clock::now() - reveal_time_).count() / 0.2f);
+#endif''')
+# Keep lazy texture uploads, with a slightly smaller frame budget on mobile.
+menu_once(
+    '  static constexpr double kMsPerFrame = 4.0;',
+    '''#if defined(__ANDROID__)
+  static constexpr double kMsPerFrame = 3.0;
+#else
+  static constexpr double kMsPerFrame = 4.0;
+#endif''')
+menu.write_text(m)
+print("Android portal: eased 260ms reveal, 350ms zoom cue, mobile picture budget; safety gates unchanged.")
+

@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.util.SparseIntArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -29,6 +30,8 @@ final class TouchPadView extends View {
     private boolean lastValid=false,lastShown;
     private int lastButtons,lastLt,lastRt,lastLx,lastLy,lastRx,lastRy;
     private int lx,ly,rx,ry;
+    private static final long PORTAL_PULSE_MS=220;
+    private long portalPressedAt=-1;
     TouchPadView(Context context) {
         super(context);
         shown=context.getSharedPreferences("skylands_touch",Context.MODE_PRIVATE).getBoolean("visible",true);
@@ -65,9 +68,19 @@ final class TouchPadView extends View {
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        long elapsed=portalPressedAt<0?PORTAL_PULSE_MS:SystemClock.uptimeMillis()-portalPressedAt;
+        boolean portalPulse=shown&&elapsed>=0&&elapsed<PORTAL_PULSE_MS;
         for(Control c:controls) {
             if(!shown && c.id!=TOGGLE)continue;
             boolean active=held(c.id);
+            if(c.id==GUIDE&&portalPulse){
+                float t=elapsed/(float)PORTAL_PULSE_MS;
+                float ease=1f-(1f-t)*(1f-t);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1f,c.r*.08f));
+                paint.setColor(Color.argb(Math.round(145*(1f-ease)),120,205,255));
+                canvas.drawCircle(c.x,c.y,c.r*(1f+.20f*ease),paint);
+            }
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(active?0x995e98e8:0x55202936);
             canvas.drawCircle(c.x,c.y,c.r,paint);
@@ -85,6 +98,8 @@ final class TouchPadView extends View {
                 canvas.drawText(c.label,c.x,c.y-(paint.ascent()+paint.descent())/2f,paint);
             }
         }
+        // Redraw only while the short feedback is visible; no perpetual animation loop.
+        if(portalPulse)postInvalidateOnAnimation();
     }
     private void updateStick(int id,float x,float y) {
         Control c=control(id);if(c==null)return;
@@ -125,6 +140,7 @@ final class TouchPadView extends View {
             }
             if(hit!=0&&!held(hit)) {
                 owners.put(event.getPointerId(idx),hit);
+                if(hit==GUIDE)portalPressedAt=SystemClock.uptimeMillis();
                 if(hit==LEFT||hit==RIGHT)updateStick(hit,event.getX(idx),event.getY(idx));
             }
         } else if(action==MotionEvent.ACTION_MOVE) {

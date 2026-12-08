@@ -1,0 +1,5 @@
+# Portal transition — Android v0.4
+
+Device feedback: touchscreen controls and virtual portal work (user report); menu opening feels delayed. Android touch now shows a 220 ms expanding/fading ring on GUIDE press, with no change to the button bit or native input delivery. Native menu uses a 260 ms smoothstep opacity ramp, a 350 ms delay after an explicit zoom cue (instead of 600 ms), and a 3 ms picture-upload budget (instead of 4 ms). Trap Team's actual portal prompt still reveals the menu; the 700 ms busy check and 2500 ms fallback, cancellation and slot placement timing are unchanged. These are initial tuning values, not measured latency guarantees. Other platforms retain original behavior.
+
+Device validation: cold and warm opening; tap and hold GUIDE; cancel and restore; switch a character with saved progress; open when no character is equipped; try a physical controller; check frametime and thermal journal. Verify the actual game prompt and menu transition remain synchronized. No APK or proprietary files in the commit.
