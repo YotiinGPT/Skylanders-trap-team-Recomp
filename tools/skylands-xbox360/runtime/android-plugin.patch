@@ -1,0 +1,27 @@
+diff --git a/src/system/gpu_plugin_loader.cpp b/src/system/gpu_plugin_loader.cpp
+--- a/src/system/gpu_plugin_loader.cpp
++++ b/src/system/gpu_plugin_loader.cpp
+@@ -55,6 +55,15 @@ std::vector<platform::DynamicLibrary>& LoadedPlugins() {
+ }  // namespace
+
+ std::unique_ptr<IGraphicsSystem> LoadGpuPlugin(std::string_view name, std::string_view backend) {
++#if REX_PLATFORM_ANDROID
++  // Android's linker namespace resolves DSOs in nativeLibraryDir and in
++  // uncompressed APK entries. APK!/lib/... is not a filesystem directory.
++  if (name != "xenos" && name != "native") {
++    REXSYS_ERROR("Unknown Android GPU plugin '{}'", name);
++    return nullptr;
++  }
++  std::filesystem::path path = PluginFileName(name);
++#else
+   auto path = rex::filesystem::GetExecutableFolder() / PluginFileName(name);
+   if (!std::filesystem::exists(path)) {
+     REXSYS_ERROR(
+@@ -63,6 +72,7 @@ std::unique_ptr<IGraphicsSystem> LoadGpuPlugin(std::string_view name, std::string
+         name, path.string(), name);
+     return nullptr;
+   }
++#endif
+
+   platform::DynamicLibrary library;
+   if (!library.Load(path, platform::SymbolResolution::kImmediate)) {

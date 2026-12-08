@@ -2,6 +2,12 @@
 # SPDX-License-Identifier: MIT
 # Audit the Android patch series against the exact Trap Team SDK. No game input.
 set -euo pipefail
+scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+stage=${2:-}
+if [[ $# -gt 2 || ( $# -gt 0 && "$1" != --build-android ) ]]; then
+  echo "usage: $0 [--build-android [new-private-stage-directory]]" >&2
+  exit 2
+fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fetch() {
@@ -86,24 +92,31 @@ PY
 # NDK r28 libc++ lacks atomic_ref; use the existing synchronized Xenos path.
 python3 "$(dirname "${BASH_SOURCE[0]}")/adapt_xenos_shared_memory.py" "$work/sdk"
 
+git -C "$work/sdk" apply --check "$scripts/runtime/android-plugin.patch"
+git -C "$work/sdk" apply "$scripts/runtime/android-plugin.patch"
+
 # Optional cross-build in the same disposable checkout. No game files or uploads.
 if [[ "${1:-}" == "--build-android" ]]; then
   : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to the pinned NDK}"
   git -C "$work/sdk" submodule update --init --recursive --depth 1
-  cmake -S "$work/sdk" -B "$work/build" -G Ninja \
+  grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*$' "$ANDROID_NDK_HOME/source.properties"
+  fetch portal https://github.com/tsapZ/skylanders-portal.git f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  cmake -S "$scripts/runtime" -DREXSDK_DIR="$work/sdk" -DPORTAL_DIR="$work/portal" -B "$work/build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
     -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release \
     -DREXGLUE_USE_VULKAN=ON -DREXGLUE_USE_D3D12=OFF \
     -DREXGLUE_BUILD_NATIVE_GPU=OFF -DREXGLUE_BUILD_TESTS=OFF \
     -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_ENABLE_FIDELITYFX=OFF
-  cmake --build "$work/build" --target rexruntime rexgpu-xenos --parallel 2
-  for lib in librexruntime.so librexgpu-xenos.so; do
-    mapfile -t matches < <(find "$work/sdk/out" "$work/build" -type f -name "$lib" 2>/dev/null | sort -u)
-    test "${#matches[@]}" -eq 1
-    readelf -h "${matches[0]}" | tee "$work/$lib.header"
-    grep -Eq 'Machine:.*AArch64' "$work/$lib.header"
-    readelf -d "${matches[0]}"
-  done
-  echo "ARM64 runtime and Xenos plugin linked; no device execution or game boot tested."
+  cmake --build "$work/build" --target skylands-runtime-check --parallel 2
+  ndk_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+  libs="$ndk_bin/sysroot/usr/lib/aarch64-linux-android"
+  mkdir "$work/stage"
+  cp "$work/build/rexglue-out/"{librexruntime,librexgpu-xenos}.so "$work/stage/"
+  cp "$work/build/skylands-runtime-check" "$libs/libc++_shared.so" "$work/stage/"
+  python3 "$scripts/verify_runtime_elf.py" "$work/stage" "$libs/28"
+  if [[ -n "$stage" ]]; then
+    mkdir -m 700 -- "$stage"
+    cp "$work/stage/"* "$stage/"
+  fi
 fi
