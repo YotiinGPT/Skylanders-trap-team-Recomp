@@ -1,6 +1,9 @@
 package dev.skylands.nativeapp;
 
 import android.util.Log;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.widget.Toast;
@@ -15,6 +18,22 @@ import org.libsdl.app.SDLActivity;
 
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
+    private TouchPadView touchPad;
+    static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        touchPad=new TouchPadView(this);
+        addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        touchPad.clear();
+    }
+    @Override protected void onPause() {
+        if(touchPad!=null)touchPad.clear();
+        super.onPause();
+    }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(!focused&&touchPad!=null)touchPad.clear();
+    }
     private ParcelFileDescriptor discFd;
     private File bootRoot;
     // SDL3 calls main() on its SDLMain thread, before nativeRunMain.
