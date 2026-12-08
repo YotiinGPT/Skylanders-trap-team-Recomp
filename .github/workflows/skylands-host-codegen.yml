@@ -1,0 +1,47 @@
+name: Skylands pinned host ReXGlue compiler
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-private/build_host_rexglue.sh'
+      - '.github/workflows/skylands-host-codegen.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-host-codegen-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  host-tool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host development dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 g++-14 ninja-build pkg-config autoconf \
+            libgtk-3-dev libx11-xcb-dev libxss-dev libxext-dev libxi-dev libxcursor-dev \
+            libxrandr-dev libxfixes-dev libwayland-dev libwayland-bin wayland-protocols \
+            libxkbcommon-dev libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libvulkan-dev libudev-dev
+      - name: Build exact upstream host compiler (no game data)
+        run: |
+          bash -n tools/skylands-private/build_host_rexglue.sh
+          bash tools/skylands-private/build_host_rexglue.sh "$RUNNER_TEMP/rex-sdk"
+      - name: Verify tool links and record provenance
+        run: |
+          set -euo pipefail
+          SDK="$RUNNER_TEMP/rex-sdk"
+          OUT="$SDK/out/linux-amd64"
+          mkdir -p out/host-report
+          git -C "$SDK" rev-parse HEAD > out/host-report/sdk-revision.txt
+          clang-18 --version > out/host-report/compiler.txt
+          ldd "$OUT/rexglue" | tee out/host-report/ldd.txt
+          ! grep -q 'not found' out/host-report/ldd.txt
+          "$OUT/rexglue" codegen --help > out/host-report/codegen-help.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-host-codegen-build-report
+          path: out/host-report/
+          if-no-files-found: error
