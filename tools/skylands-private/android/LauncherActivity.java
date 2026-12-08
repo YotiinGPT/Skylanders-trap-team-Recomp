@@ -32,6 +32,10 @@ public final class LauncherActivity extends Activity {
     private FigureCatalogView catalogPage;
     private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
     private Uri isoUri;
+    private Button shareLog;
+    private boolean exportingLog;
+    private File pendingReport;
+    private static final int SAVE_REPORT=104;
     private boolean checking;
     static File root(Activity a) {
         File f = a.getExternalFilesDir(null);
@@ -58,6 +62,7 @@ public final class LauncherActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state!=null){String n=state.getString("pending_report");if(DiagnosticBundle.allowed(n))pendingReport=new File(DiagnosticBundle.directory(this),n);}
         String saved=getPreferences(MODE_PRIVATE).getString("iso_uri",null);
         if(saved!=null) isoUri=Uri.parse(saved);
         final int pad=dp(16);
@@ -69,7 +74,7 @@ public final class LauncherActivity extends Activity {
         TextView title=label("SKYLANDS",22,0xffeff6ff,true);brand.addView(title);
         brand.addView(label("NATIVE  /  XBOX 360",10,0xff8ca8c0,true));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("0.4.2",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
+        TextView version=label("0.4.3",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
         layout.addView(header);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(pad,dp(8),pad,pad);
         LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
@@ -143,6 +148,11 @@ public final class LauncherActivity extends Activity {
         settings.addView(pauseBackground);
         TextView recovery=label("Build de recuperação: runtime da v0.4, limitador original de 30 FPS. Histórico de desempenho mantido.",13,0xffb4c5d8,false);
         settings.addView(recovery);
+        settings.addView(section("Diagnóstico e suporte"));
+        TextView diagnosticInfo=label("Exporte os logs de execução, desempenho, temperatura e falhas para análise. Não precisa de Termux.",13,0xffb4c5d8,false);
+        settings.addView(diagnosticInfo);
+        shareLog=new Button(this);shareLog.setText("Share Log • Exportar diagnóstico");
+        shareLog.setOnClickListener(v->diagnosticDialog());settings.addView(shareLog);styleButton(shareLog,false);
 
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); hero.addView(play);
@@ -171,6 +181,61 @@ public final class LauncherActivity extends Activity {
         layout.addView(tabs);setContentView(layout);selectPage(0);
         Log.i("Skylands", "Launcher ready; SDL not loaded");
         check(false);
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        if(pendingReport!=null)out.putString("pending_report",pendingReport.getName());
+    }
+    private void diagnosticDialog(){
+        if(exportingLog)return;
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(18),dp(8),dp(18),dp(8));
+        TextView explanation=label("O ZIP inclui apenas logs do aplicativo e dados técnicos. Não inclui jogo, saves ou figuras. Logs podem conter informações locais; revise antes de enviar.",14,Color.WHITE,false);
+        form.addView(explanation);
+        EditText note=new EditText(this);note.setHint("Descreva o erro (opcional)");note.setMaxLines(4);
+        note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});form.addView(note);
+        CheckBox lc=new CheckBox(this);lc.setText("Incluir logcat do próprio aplicativo");lc.setChecked(true);form.addView(lc);
+        new android.app.AlertDialog.Builder(this).setTitle("Share Log").setView(form).setNegativeButton("Cancelar",null)
+            .setPositiveButton("Gerar ZIP",(d,w)->makeReport(note.getText().toString(),lc.isChecked())).show();
+    }
+    private void makeReport(String note,boolean lc){
+        if(exportingLog)return;exportingLog=true;shareLog.setEnabled(false);shareLog.setText("Gerando relatório...");
+        new Thread(()->{
+            File report=null;String failure=null;
+            try{report=DiagnosticBundle.make(this,note,lc);}catch(Exception e){failure=e.toString();}
+            final File file=report;final String error=failure;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                exportingLog=false;shareLog.setEnabled(true);shareLog.setText("Share Log • Exportar diagnóstico");
+                if(file==null){Toast.makeText(this,"Falha ao gerar relatório: "+error,Toast.LENGTH_LONG).show();return;}
+                pendingReport=file;
+                new android.app.AlertDialog.Builder(this).setTitle("Relatório pronto")
+                    .setMessage(file.getName()+"\n"+(file.length()/1024)+" KiB\nEscolha compartilhar ou salvar no dispositivo.")
+                    .setNegativeButton("Fechar",null).setNeutralButton("Salvar ZIP",(d,w)->saveReport())
+                    .setPositiveButton("Compartilhar",(d,w)->shareReport()).show();
+            });
+        },"Skylands-diagnostic-export").start();
+    }
+    private void shareReport(){
+        if(pendingReport==null||!pendingReport.isFile())return;
+        Uri uri=new Uri.Builder().scheme("content").authority(getPackageName()+".diagnostics").appendPath(pendingReport.getName()).build();
+        Intent send=new Intent(Intent.ACTION_SEND);send.setType("application/zip");send.putExtra(Intent.EXTRA_STREAM,uri);
+        send.setClipData(android.content.ClipData.newRawUri("Skylands logs",uri));send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(send,"Compartilhar logs Skylands"));
+    }
+    private void saveReport(){
+        if(pendingReport==null||!pendingReport.isFile())return;
+        Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT);create.addCategory(Intent.CATEGORY_OPENABLE);create.setType("application/zip");
+        create.putExtra(Intent.EXTRA_TITLE,pendingReport.getName());startActivityForResult(create,SAVE_REPORT);
+    }
+    private void copyReport(Uri uri){
+        final File file=pendingReport;if(file==null||!file.isFile())return;
+        new Thread(()->{
+            boolean ok=false;
+            try(InputStream in=new FileInputStream(file);OutputStream out=getContentResolver().openOutputStream(uri,"w")){
+                if(out==null)throw new IOException("Destino indisponível");byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);out.flush();ok=true;
+            }catch(Exception e){Log.w("Skylands","Diagnostic export failed",e);}
+            final boolean saved=ok;runOnUiThread(()->{if(!isDestroyed())Toast.makeText(this,saved?"ZIP salvo":"Falha ao salvar ZIP",Toast.LENGTH_LONG).show();});
+        },"Skylands-diagnostic-save").start();
     }
     private void updateFigureLabel(){
         String name=FigureLibrary.selected(this);
@@ -293,6 +358,7 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==SAVE_REPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null)copyReport(data.getData());return;}
         if(request==PICK_FIGURE){if(result==RESULT_OK&&data!=null&&data.getData()!=null)importFigure(data.getData());return;}
         if(request==PICK_DRIVER){if(result==RESULT_OK&&data!=null&&data.getData()!=null)importDriver(data.getData());return;}
         if(request!=PICK_ISO || result!=RESULT_OK || data==null || data.getData()==null) return;
