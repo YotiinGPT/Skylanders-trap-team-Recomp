@@ -1,0 +1,60 @@
+name: Skylands Xbox 360 portal probe
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths: [.github/workflows/skylands-xbox360-portal.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REX_REV: 6126550abb9f863b06f1382323abfe5e3bbad4b0
+      PORTAL_REV: f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+    steps:
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 ninja-build
+      - name: Fetch the exact TrapTeamRecomp dependency revisions
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git init rex-sdk
+          git -C rex-sdk remote add origin https://github.com/tsapZ/rexglue-sdk.git
+          git -C rex-sdk fetch --depth=1 origin "$REX_REV"
+          git -C rex-sdk checkout --detach FETCH_HEAD
+          git -C rex-sdk submodule update --init --depth=1 thirdparty/libmspack
+          git init portal
+          git -C portal remote add origin https://github.com/tsapZ/skylanders-portal.git
+          git -C portal fetch --depth=1 origin "$PORTAL_REV"
+          git -C portal checkout --detach FETCH_HEAD
+          test -f rex-sdk/thirdparty/aes_128/aes.c
+          test -f rex-sdk/thirdparty/libmspack/cabextract/md5.c
+      - name: Build and run host protocol tests
+        run: |
+          cmake -S portal -B out/host -G Ninja -DREXSDK_DIR="$PWD/rex-sdk" -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_BUILD_TYPE=Release -DSKYLANDERS_PORTAL_TESTS=ON
+          cmake --build out/host --parallel 2
+          ctest --test-dir out/host --output-on-failure --no-tests=error
+      - name: Cross-compile virtual portal core for Android arm64
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          test -f "$NDK/build/cmake/android.toolchain.cmake"
+          cmake -S portal -B out/android -G Ninja -DREXSDK_DIR="$PWD/rex-sdk" -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release -DSKYLANDERS_PORTAL_TESTS=OFF
+          cmake --build out/android --target skylanders_portal_core --parallel 2
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h out/android/libskylanders_portal_core.a > out/android/elf-headers.txt
+          grep -q AArch64 out/android/elf-headers.txt
+      - name: Upload diagnostic results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-probe-diagnostics
+          path: |
+            out/host/Testing/Temporary/LastTest.log
+            out/android/elf-headers.txt
+          if-no-files-found: ignore
