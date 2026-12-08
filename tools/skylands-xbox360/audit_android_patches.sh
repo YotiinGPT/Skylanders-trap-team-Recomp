@@ -4,9 +4,19 @@
 set -euo pipefail
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 stage=${2:-}
-if [[ $# -gt 2 || ( $# -gt 0 && "$1" != --build-android ) ]]; then
-  echo "usage: $0 [--build-android [new-private-stage-directory]]" >&2
+if [[ $# -gt 2 || ( $# -gt 0 && "$1" != --build-android && "$1" != --prepare-private-deps ) ]]; then
+  echo "usage: $0 [--build-android [new-private-stage-directory] | --prepare-private-deps new-directory]" >&2
   exit 2
+fi
+if [[ "${1:-}" == "--prepare-private-deps" ]]; then
+  [[ -z "${CI:-}" && -z "${GITHUB_ACTIONS:-}" && -n "$stage" ]]
+  python3 - "$stage" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]).resolve()
+assert not p.exists() and p.parent.is_dir()
+assert not any((x / ".git").exists() for x in (p, *p.parents))
+PY
+  umask 077
 fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -94,6 +104,17 @@ python3 "$(dirname "${BASH_SOURCE[0]}")/adapt_xenos_shared_memory.py" "$work/sdk
 
 git -C "$work/sdk" apply --check "$scripts/runtime/android-plugin.patch"
 git -C "$work/sdk" apply "$scripts/runtime/android-plugin.patch"
+
+# Private dependency preparation uses exactly the same tested adaptations.
+if [[ "${1:-}" == "--prepare-private-deps" ]]; then
+  git -C "$work/sdk" submodule update --init --recursive --depth 1
+  fetch portal https://github.com/tsapZ/skylanders-portal.git f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  git -C "$work/portal" submodule update --init --recursive --depth 1
+  python3 "$scripts/adapt_android_portal.py" "$work/portal"
+  mkdir -m 700 -- "$stage"
+  mv "$work/sdk" "$work/portal" "$stage/"
+  exit 0
+fi
 
 # Optional cross-build in the same disposable checkout. No game files or uploads.
 if [[ "${1:-}" == "--build-android" ]]; then
