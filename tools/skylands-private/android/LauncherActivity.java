@@ -121,7 +121,7 @@ public final class LauncherActivity extends Activity {
         refresh = new Button(this); refresh.setText("Verificar arquivos");
         refresh.setOnClickListener(v -> check(false)); body.addView(refresh);
         TextView info = new TextView(this); info.setTextColor(Color.LTGRAY);
-        info.setText("A ISO será montada somente para leitura. Somente o XEX de inicialização será armazenado no cache privado (cerca de 9 MB). Não é necessário extrair o disco.\n\nPasta alternativa para discos já extraídos:\n" +
+        info.setText("A ISO será montada somente para leitura. O XEX e até dois arquivos opcionais de imagens da coleção serão armazenados no cache privado. Não é necessário extrair o disco.\n\nPasta alternativa para discos já extraídos:\n" +
             new File(root(this), "game").getAbsolutePath());
         info.setTextIsSelectable(true); body.addView(info);
         homePage=new ScrollView(this); homePage.addView(body);

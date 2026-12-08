@@ -21,6 +21,17 @@ final class FigureCatalogView extends LinearLayout {
     private final CheckBox owned;
     private final GridView grid;
     private final ArrayList<Card> cards=new ArrayList<>();
+    private static final class Tile extends LinearLayout {
+        final ImageView art;final TextView text;
+        Tile(Activity a,int height){
+            super(a);setOrientation(VERTICAL);
+            art=new ImageView(a);art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            text=new TextView(a);text.setTextSize(13);text.setGravity(Gravity.CENTER);
+            text.setMaxLines(4);
+            addView(art,new LayoutParams(-1,0,1));addView(text,new LayoutParams(-1,-2));
+            setLayoutParams(new AbsListView.LayoutParams(-1,height));
+        }
+    }
     private final Map<Integer,List<String>> files=new HashMap<>();
     private final ArrayList<String> other=new ArrayList<>();
     private final int[] colors={0xff76b9d7,0xffc6975c,0xffe87952,0xff54a7ef,0xffbc8df0,0xffefbb58,0xff71c98a,0xff9db7a1,0xfff7e7a5,0xffaa9bbf,0xfff0f0f0};
@@ -68,16 +79,25 @@ final class FigureCatalogView extends LinearLayout {
             public long getItemId(int p){return p;}
             public View getView(int p,View recycled,ViewGroup parent){
                 Card c=cards.get(p);boolean available=!c.names.isEmpty(),active=c.names.contains(FigureLibrary.selected(activity))||c.names.contains(FigureLibrary.selectedTrap(activity));
-                TextView v=recycled instanceof TextView?(TextView)recycled:label("",15,Color.WHITE);
-                v.setLayoutParams(new AbsListView.LayoutParams(-1,dp(122)));v.setPadding(dp(12),dp(9),dp(10),dp(9));v.setGravity(Gravity.CENTER_VERTICAL);
+                Tile v=recycled instanceof Tile?(Tile)recycled:new Tile(activity,dp(184));
+                v.setPadding(dp(6),dp(6),dp(6),dp(6));
+                FigureArtwork.Picture picture=null;
+                if(c.entry!=null){
+                    int variant=FigureArtwork.defaultVariant(c.entry.id);
+                    if(available)try{variant=FigureCatalog.variant(FigureLibrary.resolve(activity,c.names.get(0)));}catch(Exception ignored){}
+                    picture=FigureArtwork.get(activity,c.entry.id,variant,false);
+                }
+                v.art.setImageBitmap(picture==null?null:picture.bitmap);
+                v.art.setVisibility(picture==null?View.GONE:View.VISIBLE);
+                v.text.setGravity(picture==null?Gravity.CENTER:Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
                 int accent=c.entry==null?0xff8c99aa:colors[c.entry.element];
                 GradientDrawable background=new GradientDrawable();background.setCornerRadius(dp(12));background.setColor(active?0xff29494a:0xff242e3b);
                 background.setStroke(dp(active?2:1),available?accent:0xff455362);v.setBackground(background);
-                v.setTextColor(available?Color.WHITE:0xffb3bfce);
+                v.text.setTextColor(available?Color.WHITE:0xffb3bfce);
                 String type=c.entry==null?"Não catalogado":c.entry.elementName()+" • "+c.entry.groupName();
                 String state=active?"NO PORTAL":available?c.names.size()+" disponível(is)":"Criar figura";
-                v.setText(c.name()+"\n"+type+"\n"+state);
-                v.setContentDescription(v.getText());return v;
+                v.text.setText(c.name()+"\n"+type+"\n"+state);
+                v.setContentDescription(v.text.getText());return v;
             }
         });
         grid.setOnItemClickListener((p,v,pos,id)->choose(cards.get(pos)));
@@ -167,7 +187,7 @@ final class FigureCatalogView extends LinearLayout {
         body.setBackgroundColor(0xff14181f);body.addView(label("Metade superior",14,Color.WHITE));body.addView(top);
         body.addView(label("Metade inferior",14,Color.WHITE));body.addView(bottom);body.addView(combo);
         body.addView(preview,new LayoutParams(-1,dp(170)));
-        TextView info=label("Prévia ilustrativa até as Splash Arts estarem disponíveis. As duas metades são salvas separadamente.",12,0xffb3bfce);
+        TextView info=label("Prévia usa Splash Arts locais quando disponíveis; sem elas mostra as metades por elemento. O progresso é salvo por metade.",12,0xffb3bfce);
         body.addView(info);
         Runnable update=()->{
             int t=top.getSelectedItemPosition(),b=bottom.getSelectedItemPosition();

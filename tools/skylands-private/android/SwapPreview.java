@@ -11,17 +11,8 @@ final class SwapPreview extends View {
     private Bitmap top,bottom;private int tc,bc,ti=-1,bi=-1;
     SwapPreview(Activity a){super(a);activity=a;}
     static Bitmap load(Activity a,int id){
-        File dir=new File(LauncherActivity.root(a),"SplashArt");
-        for(String ext:new String[]{".png",".webp",".jpg"}){
-            File f=new File(dir,id+ext);if(!f.isFile()||f.length()>12*1024*1024)continue;
-            BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;
-            BitmapFactory.decodeFile(f.getAbsolutePath(),opt);
-            if(opt.outWidth<=0||opt.outHeight<=0)continue;
-            opt.inSampleSize=1;while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>512)opt.inSampleSize*=2;
-            opt.inJustDecodeBounds=false;
-            return BitmapFactory.decodeFile(f.getAbsolutePath(),opt);
-        }
-        return null;
+        FigureArtwork.Picture p=FigureArtwork.get(a,id,8192,true);
+        return p==null?null:p.bitmap;
     }
     void setPair(int t,int b,int tColor,int bColor){
         if(ti!=t){top=load(activity,t);ti=t;}

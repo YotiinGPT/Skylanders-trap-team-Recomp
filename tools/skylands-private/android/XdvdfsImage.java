@@ -125,6 +125,17 @@ final class XdvdfsImage {
             pos+=count;
         }
     }
+    long fileLength(String path)throws IOException{
+        Entry e=find(path);return e==null||e.directory?-1:e.length;
+    }
+    void copyFile(String path,long max,OutputStream output)throws IOException{
+        Entry e=find(path);
+        if(e==null||e.directory||e.length<=0||e.length>max)throw new IOException("Arquivo de arte indisponível ou excede limite.");
+        for(long pos=0;pos<e.length;){
+            int n=(int)Math.min(65536,e.length-pos);
+            output.write(read(e.offset+pos,n).array());pos+=n;
+        }
+    }
     String validateTrapTeam() throws IOException {
         Entry xex=find("default.xex"), title=find("level/title.arc");
         if (xex==null || xex.directory || xex.length!=9252864L) return "default.xex ausente ou incompatível.";

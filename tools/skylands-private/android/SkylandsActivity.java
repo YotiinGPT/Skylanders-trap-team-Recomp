@@ -20,6 +20,7 @@ import org.libsdl.app.SDLActivity;
 public final class SkylandsActivity extends SDLActivity {
     private TouchPadView touchPad;
     private ThermalJournal thermalJournal;
+    private DeviceMetrics deviceMetrics;
     private android.widget.TextView performanceHud;
     private final android.os.Handler hudHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private long lastHudWall, lastHudCpu;
@@ -46,6 +47,7 @@ public final class SkylandsActivity extends SDLActivity {
         addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
         touchPad.clear();
         if(getIntent().getBooleanExtra("performance_hud",false)) {
+            deviceMetrics=new DeviceMetrics(this);
             performanceHud=new android.widget.TextView(this);
             performanceHud.setTextColor(android.graphics.Color.WHITE);
             performanceHud.setTextSize(11);
@@ -66,6 +68,7 @@ public final class SkylandsActivity extends SDLActivity {
         holdBackground(false);
         super.onResume();
         if(thermalJournal!=null)thermalJournal.start();
+        if(deviceMetrics!=null)deviceMetrics.start();
         if(performanceHud!=null){
             lastHudWall=0;lastHudCpu=0;
             hudHandler.removeCallbacks(hudTick);
@@ -108,7 +111,7 @@ public final class SkylandsActivity extends SDLActivity {
             frame=f[0]==0?"FPS jogo 0 | sem novos frames":
                 String.format(java.util.Locale.ROOT,"FPS jogo %.1f | %.1f ms (P95 %.1f)",f[0],f[1],f[2]);
         }
-        performanceHud.setText(frame+"\nCPU jogo "+cpuText+"   |   GPU N/D\nCPU °C N/D   |   GPU °C N/D\nBateria "+battery+" / "+batteryTemp+"   |   Térmico "+thermal);
+        performanceHud.setText(frame+"\nCPU jogo "+cpuText+" | Bateria "+battery+" / "+batteryTemp+" | "+thermal+"\n"+(deviceMetrics==null?"GPU/RAM N/D":deviceMetrics.text()));
     }
     @Override public void onBackPressed() {
         if(exitRequested.get())return;
@@ -154,12 +157,14 @@ public final class SkylandsActivity extends SDLActivity {
         holdBackground(false);
         hudHandler.removeCallbacks(hudTick);
         if(thermalJournal!=null)thermalJournal.close();
+        if(deviceMetrics!=null)deviceMetrics.close();
         if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
         super.onDestroy();
     }
     @Override protected void onPause() {
         hudHandler.removeCallbacks(hudTick);
         if(thermalJournal!=null)thermalJournal.stop();
+        if(deviceMetrics!=null)deviceMetrics.stop();
         if(touchPad!=null)touchPad.clear();
         super.onPause();
     }
@@ -191,6 +196,7 @@ public final class SkylandsActivity extends SDLActivity {
                     String problem=image.validateTrapTeam();
                     if(problem!=null) throw new IOException(problem);
                     image.writeBootXex(out);
+                    CollectionAssets.prepare(image,bootRoot);
                     out.getFD().sync();
                 }
                 Files.move(tmp.toPath(),new File(bootRoot,"default.xex").toPath(),
