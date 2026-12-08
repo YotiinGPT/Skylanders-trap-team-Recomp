@@ -14,10 +14,14 @@ concurrency:
 jobs:
   android-patch-compatibility:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Verify exact SDK and Android patch compatibility
+      - name: Install pinned Android NDK
+        run: |
+          sdkmanager "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - name: Verify patches and cross-build runtime and Xenos Vulkan plugin
         run: |
           bash -n tools/skylands-xbox360/audit_android_patches.sh
-          bash tools/skylands-xbox360/audit_android_patches.sh
+          bash tools/skylands-xbox360/audit_android_patches.sh --build-android
