@@ -18,7 +18,9 @@ javac -encoding UTF-8 -d "$out/iso-tests" "$scripts/android/XdvdfsImage.java" "$
 java -cp "$out/iso-tests" dev.skylands.nativeapp.XdvdfsImageTest
 javac -encoding UTF-8 -d "$out/iso-tests" "$scripts/android/FigureCatalog.java" "$scripts/android/FigureVersions.java" "$scripts/android/BlankFigure.java" "$scripts/android-tests/FigureCatalogTest.java"
 java -cp "$out/iso-tests" dev.skylands.nativeapp.FigureCatalogTest
-mapfile -t sources < <(find "$sdl/org/libsdl/app" -name '*.java' | sort)
+cp -a "$sdl" "$out/sdl-java"
+python3 "$scripts/patch_sdl_shutdown.py" "$out/sdl-java"
+mapfile -t sources < <(find "$out/sdl-java/org/libsdl/app" -name '*.java' | sort)
 javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$scripts/android/"*.java
 mapfile -t classes < <(find "$out/classes" -name '*.class' | sort)
 "$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"

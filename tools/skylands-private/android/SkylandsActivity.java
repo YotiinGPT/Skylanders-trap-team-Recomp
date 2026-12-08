@@ -42,6 +42,13 @@ public final class SkylandsActivity extends SDLActivity {
     static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if(getIntent().getBooleanExtra("sustained_mode",true)){
+            android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+            if(pm!=null&&pm.isSustainedPerformanceModeSupported()){
+                getWindow().setSustainedPerformanceMode(true);
+                Log.i("Skylands","Android sustained performance mode requested");
+            }else Log.i("Skylands","Sustained performance mode unavailable");
+        }
         thermalJournal=new ThermalJournal(this);
         touchPad=new TouchPadView(this);
         addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
@@ -160,7 +167,7 @@ public final class SkylandsActivity extends SDLActivity {
         hudHandler.removeCallbacks(hudTick);
         if(thermalJournal!=null)thermalJournal.close();
         if(deviceMetrics!=null)deviceMetrics.close();
-        if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
+        if(!isChangingConfigurations())startExitWatchdog();
         super.onDestroy();
     }
     @Override protected void onPause() {
@@ -236,6 +243,7 @@ public final class SkylandsActivity extends SDLActivity {
         args.add("--gpu_plugin=xenos");
         args.add("--gpu_backend=vulkan");
         args.add("--frame_rate_limit=30");
+        args.add("--audio_maxqframes="+(getIntent().getBooleanExtra("audio_buffer",true)?12:8));
         // Independent A/B options, confirmed CVars in the pinned SDK.
         boolean limitWorkers=getIntent().getBooleanExtra("limit_shader_workers",true);
         boolean lightOutput=getIntent().getBooleanExtra("light_presentation",true);

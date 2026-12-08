@@ -69,6 +69,15 @@ final class ThermalJournal {
                 battery==Integer.MIN_VALUE?"N/D":String.format(Locale.ROOT,"%.1f",battery/10f),
                 thermal<0?"N/D":Integer.toString(thermal),
                 Float.isNaN(headroom)?"N/D":String.format(Locale.ROOT,"%.2f",headroom));
+            BatteryManager bm=(BatteryManager)activity.getSystemService(Context.BATTERY_SERVICE);
+            int current=bm==null?Integer.MIN_VALUE:bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            int voltage=b==null?-1:b.getIntExtra(BatteryManager.EXTRA_VOLTAGE,-1);
+            int level=b==null?-1:b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
+            int scale=b==null?-1:b.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
+            msg+=String.format(Locale.ROOT,"battery_percent=%s battery_current_ua=%s battery_voltage_mv=%s battery_signed_power_w=%s\n",
+                level>=0&&scale>0?String.format(Locale.ROOT,"%.1f",100.0*level/scale):"N/D",
+                current!=Integer.MIN_VALUE?Integer.toString(current):"N/D",voltage>0?Integer.toString(voltage):"N/D",
+                current!=Integer.MIN_VALUE&&voltage>0?String.format(Locale.ROOT,"%.3f",(double)current*voltage/1e9):"N/D");
             double[] frames=SkylandsActivity.frameStats();
             if(frames!=null&&frames.length==4)
                 msg+=String.format(Locale.ROOT,"guest_fps=%.2f guest_avg_ms=%.2f guest_p95_ms=%.2f last_swap_age_ms=%.2f (-1 unavailable)\n",frames[0],frames[1],frames[2],frames[3]);

@@ -30,7 +30,7 @@ public final class LauncherActivity extends Activity {
     private TextView gameState;
     private int currentPage=0;
     private FigureCatalogView catalogPage;
-    private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground;
+    private CheckBox performanceHud,limitShaderWorkers,lightPresentation,trimUploadBuffers,pauseBackground,audioBuffer,sustainedMode;
     private Uri isoUri;
     private Button shareLog;
     private boolean exportingLog;
@@ -74,7 +74,7 @@ public final class LauncherActivity extends Activity {
         TextView title=label("SKYLANDS",22,0xffeff6ff,true);brand.addView(title);
         brand.addView(label("NATIVE  /  XBOX 360",10,0xff8ca8c0,true));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("0.4.3",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
+        TextView version=label("0.4.4",12,0xffb7e4ff,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(shape(0xff243747,0xff426078,12));header.addView(version);
         layout.addView(header);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(pad,dp(8),pad,pad);
         LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
@@ -146,7 +146,13 @@ public final class LauncherActivity extends Activity {
         pauseBackground.setChecked(getPreferences(MODE_PRIVATE).getBoolean("pause_background",true));
         pauseBackground.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("pause_background",on).apply());
         settings.addView(pauseBackground);
-        TextView recovery=label("Build de recuperação: runtime da v0.4, limitador original de 30 FPS. Histórico de desempenho mantido.",13,0xffb4c5d8,false);
+        audioBuffer=new CheckBox(this);audioBuffer.setText("Áudio: buffer 12 quadros (teste; pode aumentar latência)");audioBuffer.setTextColor(Color.WHITE);
+        audioBuffer.setChecked(getPreferences(MODE_PRIVATE).getBoolean("audio_buffer",true));
+        audioBuffer.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("audio_buffer",on).apply());settings.addView(audioBuffer);
+        sustainedMode=new CheckBox(this);sustainedMode.setText("Modo de desempenho sustentado do Android (se suportado)");sustainedMode.setTextColor(Color.WHITE);
+        sustainedMode.setChecked(getPreferences(MODE_PRIVATE).getBoolean("sustained_mode",true));
+        sustainedMode.setOnCheckedChangeListener((v,on)->getPreferences(MODE_PRIVATE).edit().putBoolean("sustained_mode",on).apply());settings.addView(sustainedMode);
+        TextView recovery=label("Build de estabilidade: runtime de recuperação, proteção SDL, buffer de áudio ajustável e modo sustentado opcional.",13,0xffb4c5d8,false);
         settings.addView(recovery);
         settings.addView(section("Diagnóstico e suporte"));
         TextView diagnosticInfo=label("Exporte os logs de execução, desempenho, temperatura e falhas para análise. Não precisa de Termux.",13,0xffb4c5d8,false);
@@ -407,6 +413,8 @@ public final class LauncherActivity extends Activity {
                         game.putExtra("light_presentation",lightPresentation.isChecked());
                         game.putExtra("trim_upload_buffers",trimUploadBuffers.isChecked());
                         game.putExtra("pause_background",pauseBackground.isChecked());
+                        game.putExtra("audio_buffer",audioBuffer.isChecked());
+                        game.putExtra("sustained_mode",sustainedMode.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         game.putExtra("startup_trap",FigureLibrary.selectedTrap(this));
