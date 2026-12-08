@@ -122,6 +122,7 @@ if [[ "${1:-}" == "--build-android" ]]; then
   git -C "$work/sdk" submodule update --init --recursive --depth 1
   grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*$' "$ANDROID_NDK_HOME/source.properties"
   fetch portal https://github.com/tsapZ/skylanders-portal.git f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  git -C "$work/portal" submodule update --init --recursive --depth 1
   python3 "$scripts/adapt_android_portal.py" "$work/portal"
   cmake -S "$scripts/runtime" -DREXSDK_DIR="$work/sdk" -DPORTAL_DIR="$work/portal" -B "$work/build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \

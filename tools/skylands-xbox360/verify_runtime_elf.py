@@ -10,9 +10,10 @@ STL = "libc++_shared.so"
 CHECK = "skylands-runtime-check"
 
 
-def verify(stage, api_libs, readelf):
-    packaged = {RUNTIME, XENOS, STL, CHECK}
-    required = {XENOS: {RUNTIME, STL}, RUNTIME: {STL}, CHECK: {RUNTIME}, STL: set()}
+def verify(stage, api_libs, readelf, game=False):
+    title = "libtrapteamrecompiled.so" if game else CHECK
+    packaged = {RUNTIME, XENOS, STL, title}
+    required = {XENOS: {RUNTIME, STL}, RUNTIME: {STL}, title: {RUNTIME}, STL: set()}
     for name in sorted(packaged):
         path = stage / name
 
@@ -46,5 +47,6 @@ if __name__ == "__main__":
     parser.add_argument("stage", type=Path)
     parser.add_argument("api_libs", type=Path)
     parser.add_argument("--readelf", default="readelf")
+    parser.add_argument("--game", action="store_true")
     args = parser.parse_args()
-    verify(args.stage, args.api_libs, args.readelf)
+    verify(args.stage, args.api_libs, args.readelf, args.game)

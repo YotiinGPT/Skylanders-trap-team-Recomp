@@ -43,5 +43,52 @@ replace('''      REXLOG_WARN("Portal: placed an all-zero test figure in slot 0")
     }
 #endif
   }''')
+replace('''void SwitchPortalMode(std::string_view mode_text) {
+  const auto mode''',
+        '''void SwitchPortalMode(std::string_view mode_text) {
+#if defined(__ANDROID__)
+  // Android alpha uses the actual virtual portal; physical USB requires a
+  // separate Android permission and USB host implementation.
+  if (mode_text == "usb" || mode_text == "hybrid") {
+    REXLOG_WARN("Physical USB portal is not supported on Android; using software");
+    mode_text = "software";
+  }
+#endif
+  const auto mode''')
 p.write_text(s)
+
+# Keep the existing hardware interface, but explicitly report no physical
+# device on Android. Do not link host libusb/hidraw into the Android process.
+root = Path(sys.argv[1])
+cmake = root / "CMakeLists.txt"
+c = cmake.read_text()
+old = """    set(HIDAPI_WITH_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_SHARED_LIBS OFF)
+    add_subdirectory(thirdparty/hidapi)"""
+new = """    if(ANDROID)
+        add_library(skylands_android_hid_headers INTERFACE)
+        target_include_directories(skylands_android_hid_headers INTERFACE
+            "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/hidapi/hidapi")
+    else()
+        set(HIDAPI_WITH_TESTS OFF CACHE BOOL "" FORCE)
+        set(BUILD_SHARED_LIBS OFF)
+        add_subdirectory(thirdparty/hidapi)
+    endif()"""
+if c.count(old) != 1:
+    raise RuntimeError("Unexpected portal HIDAPI CMake")
+c = c.replace(old, new)
+old = """        src/portal/usb/usb_portal.cpp
+        src/portal/usb/xbox360_portal.cpp"""
+if c.count(old) != 1:
+    raise RuntimeError("Unexpected USB source list")
+c = c.replace(old, """        $<$<BOOL:${ANDROID}>:src/portal/usb/android_unavailable.cpp>
+        $<$<NOT:$<BOOL:${ANDROID}>>:src/portal/usb/usb_portal.cpp>
+        $<$<NOT:$<BOOL:${ANDROID}>>:src/portal/usb/xbox360_portal.cpp>""")
+old = 'if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET hidapi::libusb)'
+if c.count(old) != 1:
+    raise RuntimeError("Unexpected HID backend selection")
+c = c.replace(old, 'if(ANDROID)\n        set(_skylanders_hidapi skylands_android_hid_headers)\n    else' + old)
+cmake.write_text(c)
+(root / "src/portal/usb/android_unavailable.cpp").write_text(
+    (Path(__file__).parent / "runtime/android_unavailable.cpp").read_text())
 print("Android production portal defaults to software; startup trap slot enabled.")
