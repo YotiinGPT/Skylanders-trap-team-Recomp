@@ -15,7 +15,7 @@ test -x "$BT/aapt2"
 mkdir "$out"
 mkdir "$out/classes" "$out/dex"
 mapfile -t sources < <(find "$sdl/org/libsdl/app" -name '*.java' | sort)
-javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$scripts/android/SkylandsActivity.java"
+javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$scripts/android/"*.java
 mapfile -t classes < <(find "$out/classes" -name '*.class' | sort)
 "$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"
 test -f "$out/dex/classes.dex"

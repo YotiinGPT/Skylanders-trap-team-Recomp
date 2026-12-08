@@ -145,7 +145,7 @@ test -f "$JAR"
 sdl_java="$sdk/thirdparty/sdl3/android-project/app/src/main/java"
 test -f "$sdl_java/org/libsdl/app/SDLActivity.java"
 mapfile -t java_files < <(find "$sdl_java/org/libsdl/app" -name '*.java')
-javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${java_files[@]}" "$scripts/android/SkylandsActivity.java"
+javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${java_files[@]}" "$scripts/android/"*.java
 mapfile -t classes < <(find "$out/classes" -name '*.class')
 "$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"
 "$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" --version-code "$SKYLANDS_VERSION_CODE" --version-name "$SKYLANDS_VERSION_NAME" -o "$out/unsigned.apk"

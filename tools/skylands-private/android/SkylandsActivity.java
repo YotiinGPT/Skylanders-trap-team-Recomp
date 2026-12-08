@@ -1,5 +1,6 @@
 package dev.skylands.nativeapp;
 
+import android.util.Log;
 import java.io.File;
 import java.util.ArrayList;
 import org.libsdl.app.SDLActivity;
@@ -7,6 +8,7 @@ import org.libsdl.app.SDLActivity;
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
     @Override protected String[] getLibraries() {
+        Log.i("Skylands", "SDL loading native game libraries");
         return new String[]{"c++_shared", "rexruntime", "trapteamrecompiled"};
     }
 
@@ -20,6 +22,8 @@ public final class SkylandsActivity extends SDLActivity {
         args.add("--log_file=" + new File(root, "skylands.log").getAbsolutePath());
         args.add("--gpu_plugin=xenos");
         args.add("--gpu_backend=vulkan");
+        args.add("--frame_rate_limit=30");
+        Log.i("Skylands", "Starting native entry with game root " + new File(root, "game"));
         args.add("--portal_mode=software");
         File figures = new File(root, "Figures");
         figures.mkdirs();
