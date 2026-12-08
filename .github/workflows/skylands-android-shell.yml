@@ -1,0 +1,44 @@
+name: Skylands Android public APK shell
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - '.github/workflows/skylands-android-shell.yml'
+      - 'tools/skylands-private/build_public_shell.sh'
+      - 'tools/skylands-private/android/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-android-shell-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  public-shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact SDL3 from pinned SDK
+        run: |
+          git init -q "$RUNNER_TEMP/skylands-sdk"
+          git -C "$RUNNER_TEMP/skylands-sdk" remote add origin https://github.com/tsapZ/rexglue-sdk.git
+          git -C "$RUNNER_TEMP/skylands-sdk" fetch --depth=1 origin 6126550abb9f863b06f1382323abfe5e3bbad4b0
+          git -C "$RUNNER_TEMP/skylands-sdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/skylands-sdk" rev-parse HEAD)" = 6126550abb9f863b06f1382323abfe5e3bbad4b0
+          git -C "$RUNNER_TEMP/skylands-sdk" submodule update --init --depth 1 thirdparty/sdl3
+      - name: Ensure Android SDK packaging tools
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Compile public SDL Java and Android manifest
+        run: |
+          bash -n tools/skylands-private/build_public_shell.sh
+          bash tools/skylands-private/build_public_shell.sh "$RUNNER_TEMP/skylands-sdk" "$RUNNER_TEMP/skylands-shell"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-public-apk-shell-unsigned
+          path: |
+            ${{ runner.temp }}/skylands-shell/Skylands-public-shell-unsigned.apk
+            ${{ runner.temp }}/skylands-shell/Skylands-public-shell-unsigned.apk.sha256
+          if-no-files-found: error

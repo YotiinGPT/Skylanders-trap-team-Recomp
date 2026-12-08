@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Public Java/bootstrap shell only. No game data or native title binary.
+set -euo pipefail
+scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+sdl="$(realpath "${1:?pass pinned SDK root}")/thirdparty/sdl3/android-project/app/src/main/java"
+out="$(realpath -m "${2:?pass new output directory}")"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+BT="$SDK/build-tools/35.0.0"
+JAR="$SDK/platforms/android-35/android.jar"
+test -f "$sdl/org/libsdl/app/SDLActivity.java"
+test -f "$JAR"
+test -x "$BT/d8"
+test -x "$BT/aapt2"
+mkdir "$out"
+mkdir "$out/classes" "$out/dex"
+mapfile -t sources < <(find "$sdl/org/libsdl/app" -name '*.java' | sort)
+javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${sources[@]}" "$scripts/android/SkylandsActivity.java"
+mapfile -t classes < <(find "$out/classes" -name '*.class' | sort)
+"$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"
+test -f "$out/dex/classes.dex"
+"$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" -o "$out/Skylands-public-shell-unsigned.apk"
+(cd "$out/dex" && zip -0 "$out/Skylands-public-shell-unsigned.apk" classes.dex)
+unzip -t "$out/Skylands-public-shell-unsigned.apk"
+python3 - "$out/Skylands-public-shell-unsigned.apk" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    names = set(z.namelist())
+    assert {"AndroidManifest.xml", "classes.dex"} <= names
+    assert names <= {"AndroidManifest.xml", "classes.dex", "resources.arsc"}
+    assert z.read("classes.dex").startswith(b"dex\n")
+    assert not any(n.startswith("lib/") for n in names)
+print("Public shell only; not a complete or installable game APK.")
+PY
+(cd "$out" && sha256sum Skylands-public-shell-unsigned.apk > Skylands-public-shell-unsigned.apk.sha256)
