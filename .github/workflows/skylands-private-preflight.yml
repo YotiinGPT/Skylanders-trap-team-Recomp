@@ -1,0 +1,15 @@
+name: Skylands private codegen preparation tests
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths: ['tools/skylands-private/**', '.github/workflows/skylands-private-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Synthetic validation only (no game executable or codegen)
+        run: python3 -m unittest discover -s tools/skylands-private -p 'test_*.py' -v
