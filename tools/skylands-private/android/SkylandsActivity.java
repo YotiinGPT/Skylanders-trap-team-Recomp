@@ -19,6 +19,16 @@ import org.libsdl.app.SDLActivity;
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
     private TouchPadView touchPad;
+    private android.widget.TextView performanceHud;
+    private final android.os.Handler hudHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private long lastHudWall, lastHudCpu;
+    private final Runnable hudTick=new Runnable(){
+        @Override public void run(){
+            if(performanceHud==null || exitRequested.get())return;
+            updatePerformanceHud();
+            hudHandler.postDelayed(this,1000);
+        }
+    };
     private final java.util.concurrent.atomic.AtomicBoolean exitRequested=new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean watchdogStarted=new java.util.concurrent.atomic.AtomicBoolean(false);
     static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
@@ -27,6 +37,62 @@ public final class SkylandsActivity extends SDLActivity {
         touchPad=new TouchPadView(this);
         addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
         touchPad.clear();
+        if(getIntent().getBooleanExtra("performance_hud",false)) {
+            performanceHud=new android.widget.TextView(this);
+            performanceHud.setTextColor(android.graphics.Color.WHITE);
+            performanceHud.setTextSize(11);
+            performanceHud.setTypeface(android.graphics.Typeface.MONOSPACE);
+            performanceHud.setBackgroundColor(0xB0101620);
+            int pad=Math.round(6*getResources().getDisplayMetrics().density);
+            performanceHud.setPadding(pad,pad,pad,pad);
+            performanceHud.setClickable(false);
+            performanceHud.setFocusable(false);
+            FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP|android.view.Gravity.CENTER_HORIZONTAL);
+            addContentView(performanceHud,params);
+            performanceHud.setText("Desempenho — coletando dados...");
+        }
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(performanceHud!=null){
+            lastHudWall=0;lastHudCpu=0;
+            hudHandler.removeCallbacks(hudTick);
+            hudHandler.post(hudTick);
+        }
+    }
+    private void updatePerformanceHud(){
+        long wall=android.os.SystemClock.elapsedRealtime();
+        long cpu=android.os.Process.getElapsedCpuTime();
+        String cpuText="N/D";
+        if(lastHudWall>0 && wall>lastHudWall && cpu>=lastHudCpu){
+            double pct=100.0*(cpu-lastHudCpu)/(wall-lastHudWall)/
+                Math.max(1,Runtime.getRuntime().availableProcessors());
+            cpuText=String.format(java.util.Locale.ROOT,"%.1f%%",Math.min(100.0,pct));
+        }
+        lastHudWall=wall;lastHudCpu=cpu;
+        String battery="N/D",batteryTemp="N/D",thermal="N/D";
+        try {
+            android.content.Intent b=registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if(b!=null){
+                int level=b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1);
+                int scale=b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,-1);
+                int temp=b.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE);
+                if(level>=0 && scale>0 && level<=scale)battery=Math.round(100f*level/scale)+"%";
+                if(temp!=Integer.MIN_VALUE)batteryTemp=String.format(java.util.Locale.ROOT,"%.1f °C",temp/10f);
+            }
+            if(android.os.Build.VERSION.SDK_INT>=29){
+                android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+                if(pm!=null){
+                    String[] states={"Normal","Leve","Moderado","Severo","Crítico","Emergência","Desligamento"};
+                    int t=pm.getCurrentThermalStatus();
+                    if(t>=0 && t<states.length)thermal=states[t];
+                }
+            }
+        }catch(RuntimeException e){/* Missing data must stay unavailable. */}
+        // Do not substitute display refresh rate or Java view frames for native game frames.
+        performanceHud.setText("FPS N/D   |   Frametime N/D\nCPU jogo "+cpuText+"   |   GPU N/D\nCPU °C N/D   |   GPU °C N/D\nBateria "+battery+" / "+batteryTemp+"   |   Térmico "+thermal);
     }
     @Override public void onBackPressed() {
         if(exitRequested.get())return;
@@ -64,10 +130,12 @@ public final class SkylandsActivity extends SDLActivity {
         },"Skylands-quit-request").start();
     }
     @Override protected void onDestroy(){
+        hudHandler.removeCallbacks(hudTick);
         if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
         super.onDestroy();
     }
     @Override protected void onPause() {
+        hudHandler.removeCallbacks(hudTick);
         if(touchPad!=null)touchPad.clear();
         super.onPause();
     }

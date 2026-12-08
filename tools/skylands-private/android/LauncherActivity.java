@@ -20,6 +20,7 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_ISO=101, PICK_DRIVER=102, PICK_FIGURE=103;
     private Button driverButton,figureButton;
     private boolean importing;
+    private CheckBox performanceHud;
     private Uri isoUri;
     private boolean checking;
     static File root(Activity a) {
@@ -82,6 +83,12 @@ public final class LauncherActivity extends Activity {
         body.addView(driverButton);
         figureButton=new Button(this);updateFigureLabel();
         figureButton.setOnClickListener(v->chooseFigure());body.addView(figureButton);
+        performanceHud=new CheckBox(this);
+        performanceHud.setText("Painel de desempenho durante o jogo (experimental)");
+        performanceHud.setTextColor(Color.WHITE);
+        performanceHud.setChecked(getPreferences(MODE_PRIVATE).getBoolean("performance_hud",false));
+        performanceHud.setOnCheckedChangeListener((button,enabled)->getPreferences(MODE_PRIVATE).edit().putBoolean("performance_hud",enabled).apply());
+        body.addView(performanceHud);
         play = new Button(this); play.setText("Iniciar jogo"); play.setEnabled(false);
         play.setOnClickListener(v -> check(true)); body.addView(play);
         refresh = new Button(this); refresh.setText("Verificar arquivos");
@@ -222,6 +229,7 @@ public final class LauncherActivity extends Activity {
                 if (launch && result == null) {
                     try {
                         Intent game=new Intent(this,SkylandsActivity.class);
+                        game.putExtra("performance_hud",performanceHud.isChecked());
                         game.putExtra("driver_id",DriverManager.selected(this));
                         game.putExtra("startup_figure",FigureLibrary.selected(this));
                         if(selected!=null) {
