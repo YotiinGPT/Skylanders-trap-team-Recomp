@@ -34,13 +34,15 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 test -d "$SDK"
 NDK="$ANDROID_NDK_HOME"
 grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*$' "$NDK/source.properties"
-python3 - "$work" <<'PY'
+python3 - "$work" "$scripts" <<'PY'
 import pathlib, sys, hashlib
+sys.path.insert(0, sys.argv[2])
+from prepare_private_codegen import SUPPORTED_XEX_HASHES
 p = pathlib.Path(sys.argv[1]).resolve()
 assert not any((a / ".git").exists() for a in (p, *p.parents))
 assert (p / "generated/default/sources.cmake").is_file()
 assert (p / "generated/default/codegen.build.stamp").is_file()
-assert hashlib.file_digest((p / "rom/default.xex").open("rb"), "sha256").hexdigest() == "f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35"
+assert hashlib.file_digest((p / "rom/default.xex").open("rb"), "sha256").hexdigest() in SUPPORTED_XEX_HASHES
 PY
 # Use a new output dir; never clobber a previous local build.
 mkdir -m 700 "$work/android-private"

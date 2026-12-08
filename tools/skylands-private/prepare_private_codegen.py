@@ -13,7 +13,11 @@ TRAP_REV = "1e331c308f97e40d1c3bf5b9c9482e3cbce9bf51"
 SDK_REV = "6126550abb9f863b06f1382323abfe5e3bbad4b0"
 PAL_SHA = "f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35"
 
-def copy_verified_xex(source, destination, expected_sha=PAL_SHA):
+LATAM_SHA = "81459e26a7663697d2979e9340c399b5e564d76f23adc255bc76b5fdaae4342f"
+# Both verified against the same upstream code pin and identical XEX payload.
+SUPPORTED_XEX_HASHES = frozenset((PAL_SHA, LATAM_SHA))
+
+def copy_verified_xex(source, destination, expected_sha=None):
     """Hash the actual bytes copied; publish the local file only after verification."""
     partial = destination.with_suffix(".xex.part")
     digest = hashlib.sha256()
@@ -28,8 +32,8 @@ def copy_verified_xex(source, destination, expected_sha=PAL_SHA):
                 for chunk in iter(lambda: src.read(1024 * 1024), b""):
                     digest.update(chunk)
                     dst.write(chunk)
-        if digest.hexdigest() != expected_sha:
-            raise ValueError("XEX hash does not match the supported PAL reference")
+        if digest.hexdigest() not in (SUPPORTED_XEX_HASHES if expected_sha is None else (expected_sha,)):
+            raise ValueError("XEX hash does not match either verified edition")
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
         partial.rename(destination)
