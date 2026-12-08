@@ -1,0 +1,33 @@
+name: Skylands Android signing tools kit
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths: ['.github/workflows/skylands-android-signing-tools.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signing-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Prepare official Android SDK build tools 35
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" version
+          mkdir -p "$RUNNER_TEMP/signing-kit/lib"
+          cp "$bt/lib/apksigner.jar" "$RUNNER_TEMP/signing-kit/lib/"
+          cp "$bt/apksigner" "$bt/zipalign" "$RUNNER_TEMP/signing-kit/"
+          for f in NOTICE.txt source.properties; do
+            if [[ -f "$bt/$f" ]]; then cp "$bt/$f" "$RUNNER_TEMP/signing-kit/"; fi
+          done
+          cd "$RUNNER_TEMP/signing-kit"
+          sha256sum apksigner zipalign lib/apksigner.jar > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-android-signing-tools-35
+          path: ${{ runner.temp }}/signing-kit/
+          if-no-files-found: error
