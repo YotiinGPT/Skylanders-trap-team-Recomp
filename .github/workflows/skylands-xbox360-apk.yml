@@ -1,0 +1,66 @@
+name: Skylands Xbox 360 diagnostic APK
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths: ['android-xbox360-probe/**', '.github/workflows/skylands-xbox360-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned dependencies
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git init rex-sdk
+          git -C rex-sdk remote add origin https://github.com/tsapZ/rexglue-sdk.git
+          git -C rex-sdk fetch --depth=1 origin 6126550abb9f863b06f1382323abfe5e3bbad4b0
+          git -C rex-sdk checkout --detach FETCH_HEAD
+          git -C rex-sdk submodule update --init --depth=1 thirdparty/libmspack
+          git init portal
+          git -C portal remote add origin https://github.com/tsapZ/skylanders-portal.git
+          git -C portal fetch --depth=1 origin f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+          git -C portal checkout --detach FETCH_HEAD
+      - name: Build ARM64 JNI library
+        shell: bash
+        run: |
+          set -euxo pipefail
+          NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          test -f "$NDK/build/cmake/android.toolchain.cmake"
+          cmake -S android-xbox360-probe -B out/native -G Ninja -DPORTAL_DIR="$PWD/portal" -DREXSDK_DIR="$PWD/rex-sdk" -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/native --target skylands_probe --parallel 2
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h out/native/libskylands_probe.so | tee out/native/elf.txt
+          grep -q AArch64 out/native/elf.txt
+      - name: Package and sign diagnostic APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          JAR="$SDK/platforms/android-35/android.jar"
+          if [ ! -f "$JAR" ]; then sdkmanager "platforms;android-35"; fi
+          mkdir -p out/classes out/dex out/stage/lib/arm64-v8a out/assets/licenses
+          cp portal/LICENSE out/assets/licenses/skylanders-portal.txt
+          cp rex-sdk/LICENSE out/assets/licenses/rexglue.txt
+          find rex-sdk/thirdparty/aes_128 rex-sdk/thirdparty/libmspack -maxdepth 2 -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'readme*' \) -exec cp --backup=numbered {} out/assets/licenses/ \;
+          javac -source 8 -target 8 -classpath "$JAR" -d out/classes android-xbox360-probe/MainActivity.java
+          "$BT/d8" --lib "$JAR" --min-api 26 --output out/dex $(find out/classes -name '*.class')
+          "$BT/aapt2" link -I "$JAR" --manifest android-xbox360-probe/AndroidManifest.xml -A out/assets -o out/unsigned.apk
+          cp out/dex/classes.dex out/stage/
+          cp out/native/libskylands_probe.so out/stage/lib/arm64-v8a/
+          (cd out/stage && zip -0 -r ../unsigned.apk classes.dex lib)
+          "$BT/zipalign" -P 16 -f 4 out/unsigned.apk out/aligned.apk
+          keytool -genkeypair -keystore out/debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Skylands Debug"
+          "$BT/apksigner" sign --ks out/debug.jks --ks-pass pass:android --key-pass pass:android --out out/Skylands-v0.0.1-probe.apk out/aligned.apk
+          "$BT/apksigner" verify --verbose out/Skylands-v0.0.1-probe.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skylands-v0.0.1-probe
+          path: |
+            out/Skylands-v0.0.1-probe.apk
+            out/native/elf.txt
+          if-no-files-found: error
