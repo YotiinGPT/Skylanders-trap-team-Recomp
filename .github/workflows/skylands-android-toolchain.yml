@@ -1,0 +1,61 @@
+name: Skylands standalone ARM64 compiler kit
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-private/package_android_toolchain.sh'
+      - '.github/workflows/skylands-android-toolchain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-android-toolchain-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compiler-kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK"
+          NDK="$SDK/ndk/28.2.13676358"
+          if [[ ! -f "$NDK/build/cmake/android.toolchain.cmake" ]]; then
+            manager="$(command -v sdkmanager || true)"
+            if [[ -z "$manager" ]]; then
+              manager="$(find "$SDK/cmdline-tools" -type f -path '*/bin/sdkmanager' 2>/dev/null | sort -V | tail -1 || true)"
+            fi
+            if [[ -z "$manager" ]]; then
+              tmp="$(mktemp -d)"
+              curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$tmp/tools.zip"
+              unzip -q "$tmp/tools.zip" -d "$tmp"
+              mkdir -p "$SDK/cmdline-tools"
+              mv "$tmp/cmdline-tools" "$SDK/cmdline-tools/11076708"
+              manager="$SDK/cmdline-tools/11076708/bin/sdkmanager"
+            fi
+            test -x "$manager"
+            # yes may receive SIGPIPE after sdkmanager finishes.
+            set +o pipefail
+            yes | "$manager" --sdk_root="$SDK" --licenses >/dev/null
+            set -o pipefail
+            "$manager" --sdk_root="$SDK" "ndk;28.2.13676358"
+          fi
+          test -f "$NDK/build/cmake/android.toolchain.cmake"
+          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358[[:space:]]*$' "$NDK/source.properties"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          cat "$NDK/source.properties"
+      - name: Export standalone open-source ARM64 toolchain
+        run: |
+          bash -n tools/skylands-private/package_android_toolchain.sh
+          bash tools/skylands-private/package_android_toolchain.sh "$ANDROID_NDK_HOME" "$PWD/out/arm64-toolchain.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skylands-arm64-compiler-kit-r28c
+          path: |
+            out/arm64-toolchain.tar.gz
+            out/arm64-toolchain.tar.gz.sha256
+          compression-level: 0
+          if-no-files-found: error
