@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skylands.nativeapp" android:versionCode="3" android:versionName="0.3-private-alpha">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skylands.nativeapp" android:versionCode="4" android:versionName="0.3.1-private-alpha">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true"/>
-    <application android:label="Skylands" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:isGame="true">
+    <application android:label="Skylands" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:isGame="true">
         <activity android:name=".LauncherActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|smallestScreenSize|density|fontScale">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

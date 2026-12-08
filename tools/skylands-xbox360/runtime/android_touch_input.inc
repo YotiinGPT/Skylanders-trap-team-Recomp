@@ -2,6 +2,8 @@
 // Android touchscreen as a synthetic player-zero XInput source.
 // Included by the pinned SDK input_system.cpp only on Android.
 #include <jni.h>
+#include <atomic>
+#include <android/log.h>
 #include <mutex>
 #include <deque>
 #include <array>
@@ -18,7 +20,8 @@ struct TouchState {
   uint32_t packet=0;
   std::deque<X_INPUT_KEYSTROKE> events;
 };
-TouchState& Shared() { static TouchState value; return value; }
+// The Android game process owns this state; avoid destroying its mutex while JNI callbacks may still arrive.
+TouchState& Shared() { static auto* value = new TouchState; return *value; }
 constexpr std::array<std::pair<uint16_t,ui::VirtualKey>,14> kKeys{{
   {X_INPUT_GAMEPAD_A,ui::VirtualKey::kXInputPadA},
   {X_INPUT_GAMEPAD_B,ui::VirtualKey::kXInputPadB},
@@ -36,6 +39,9 @@ constexpr std::array<std::pair<uint16_t,ui::VirtualKey>,14> kKeys{{
   {X_INPUT_GAMEPAD_RIGHT_THUMB,ui::VirtualKey::kXInputPadRThumbPress},
 }};
 void Update(bool enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry) {
+  static std::atomic<bool> first_press{false};
+  if (enabled && (buttons || lt || rt || lx || ly || rx || ry) && !first_press.exchange(true))
+    __android_log_print(ANDROID_LOG_INFO,"Skylands","Touch: first non-neutral JNI input received");
   auto& s=Shared();std::lock_guard lock(s.mutex);
   X_INPUT_GAMEPAD next{};
   if(enabled) {
@@ -73,7 +79,11 @@ class TouchInputDriver final:public InputDriver {
   X_RESULT GetDeviceState(DeviceId id,X_INPUT_STATE* out) override {
     auto& s=Shared();std::lock_guard lock(s.mutex);
     if(id!=kTouchDevice||!s.enabled)return X_ERROR_DEVICE_NOT_CONNECTED;
-    if(out){*out=s.state;if(!is_active())out->gamepad={};}
+    if(out){*out=s.state;if(!is_active())out->gamepad={};
+      static std::atomic<bool> first_poll{false};
+      if (static_cast<uint16_t>(out->gamepad.buttons) && !first_poll.exchange(true))
+        __android_log_print(ANDROID_LOG_INFO,"Skylands","Touch: first non-neutral state consumed by SDL input path");
+    }
     return X_ERROR_SUCCESS;
   }
   X_RESULT GetDeviceCapabilities(DeviceId id,uint32_t,X_INPUT_CAPABILITIES* out) override {
@@ -95,6 +105,9 @@ class TouchInputDriver final:public InputDriver {
     if(out)*out=s.events.front();s.events.pop_front();return X_ERROR_SUCCESS;
   }
 };
+// Same synthetic device is exposed through SDLInputDriver, so the title's
+// existing portal wrapper observes presses and retains player-zero assignment.
+TouchInputDriver& Device() { static auto* driver=new TouchInputDriver; return *driver; }
 }
 }
 extern "C" JNIEXPORT void JNICALL Java_dev_skylands_nativeapp_SkylandsActivity_nativeTouchState(

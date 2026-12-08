@@ -19,12 +19,53 @@ import org.libsdl.app.SDLActivity;
 /** Private title build: SDL owns the Android window and runs the game entry point. */
 public final class SkylandsActivity extends SDLActivity {
     private TouchPadView touchPad;
+    private final java.util.concurrent.atomic.AtomicBoolean exitRequested=new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean watchdogStarted=new java.util.concurrent.atomic.AtomicBoolean(false);
     static native void nativeTouchState(boolean enabled,int buttons,int lt,int rt,int lx,int ly,int rx,int ry);
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         touchPad=new TouchPadView(this);
         addContentView(touchPad,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
         touchPad.clear();
+    }
+    @Override public void onBackPressed() {
+        if(exitRequested.get())return;
+        new android.app.AlertDialog.Builder(this).setTitle("Sair do jogo?")
+            .setMessage("Salve seu progresso antes de sair. Se o motor não responder ao encerramento normal, somente o processo do jogo será fechado após 10 segundos.")
+            .setNegativeButton("Continuar",null)
+            .setPositiveButton("Sair",(dialog,which)->requestGameExit()).show();
+    }
+    @Override public void superOnBackPressed(){onBackPressed();}
+    private void startExitWatchdog(){
+        if(!watchdogStarted.compareAndSet(false,true))return;
+        Thread watchdog=new Thread(()->{
+            android.os.SystemClock.sleep(10000);
+            // This Activity is isolated in :game. Never terminate the launcher process.
+            if(android.os.Build.VERSION.SDK_INT>=28 &&
+                android.app.Application.getProcessName().equals(getPackageName()+":game")){
+                Log.w("Skylands","Game shutdown exceeded 10 seconds; closing isolated game process");
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        },"Skylands-exit-watchdog");
+        watchdog.setDaemon(true);watchdog.start();
+    }
+    private void requestGameExit(){
+        if(!exitRequested.compareAndSet(false,true))return;
+        if(touchPad!=null)touchPad.clear();
+        startExitWatchdog();
+        Toast.makeText(this,"Encerrando jogo e salvando cache...",Toast.LENGTH_SHORT).show();
+        // Keep the Android surface alive while the native close event runs.
+        // Avoid waiting for Vulkan / SDL / guest threads on the Android UI thread.
+        new Thread(()->{
+            try{
+                Log.i("Skylands","Explicit graceful quit requested");
+                SDLActivity.nativeSendQuit();
+            }catch(Throwable e){Log.e("Skylands","Native quit failed",e);}
+        },"Skylands-quit-request").start();
+    }
+    @Override protected void onDestroy(){
+        if(isFinishing()&&!isChangingConfigurations())startExitWatchdog();
+        super.onDestroy();
     }
     @Override protected void onPause() {
         if(touchPad!=null)touchPad.clear();

@@ -25,7 +25,9 @@ final class TouchPadView extends View {
     private final ArrayList<Control> controls=new ArrayList<>();
     private final SparseIntArray owners=new SparseIntArray();
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private boolean shown=true, bridge=true;
+    private boolean shown=true, bridgeErrorLogged=false;
+    private boolean lastValid=false,lastShown;
+    private int lastButtons,lastLt,lastRt,lastLx,lastLy,lastRx,lastRy;
     private int lx,ly,rx,ry;
     TouchPadView(Context context) {
         super(context);
@@ -96,10 +98,17 @@ final class TouchPadView extends View {
     private void publish() {
         int buttons=0;
         for(int i=0;i<owners.size();i++) if(owners.valueAt(i)>0)buttons|=owners.valueAt(i);
-        if(bridge) try {
-            SkylandsActivity.nativeTouchState(shown,buttons,held(LT)?255:0,held(RT)?255:0,lx,ly,rx,ry);
+        int lt=held(LT)?255:0,rt=held(RT)?255:0;
+        // Avoid JNI traffic for identical states, but never permanently disable
+        // the bridge after a transient startup/link error.
+        if(!lastValid||shown!=lastShown||buttons!=lastButtons||lt!=lastLt||rt!=lastRt||
+                lx!=lastLx||ly!=lastLy||rx!=lastRx||ry!=lastRy)try {
+            SkylandsActivity.nativeTouchState(shown,buttons,lt,rt,lx,ly,rx,ry);
+            lastValid=true;lastShown=shown;lastButtons=buttons;lastLt=lt;lastRt=rt;
+            lastLx=lx;lastLy=ly;lastRx=rx;lastRy=ry;
         } catch(UnsatisfiedLinkError e) {
-            bridge=false;android.util.Log.e("Skylands","Touch bridge missing",e);
+            lastValid=false;
+            if(!bridgeErrorLogged){bridgeErrorLogged=true;android.util.Log.e("Skylands","Touch bridge unavailable",e);}
         }
         invalidate();
     }
