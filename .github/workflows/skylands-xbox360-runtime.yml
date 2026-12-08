@@ -1,0 +1,23 @@
+name: Skylands Xbox 360 runtime integration
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-xbox360/**'
+      - '.github/workflows/skylands-xbox360-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-xbox360-runtime-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android-patch-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact SDK and Android patch compatibility
+        run: |
+          bash -n tools/skylands-xbox360/audit_android_patches.sh
+          bash tools/skylands-xbox360/audit_android_patches.sh
