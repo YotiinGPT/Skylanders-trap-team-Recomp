@@ -6,6 +6,29 @@ umask 077
 [[ -z "${CI:-}" && -z "${GITHUB_ACTIONS:-}" ]] || { echo "Private build forbidden in CI"; exit 2; }
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(realpath "${1:?pass private workspace produced by prepare_private_codegen.py}")"
+# Signing identity is provisioned once, outside any source checkout.
+: "${SKYLANDS_KEYSTORE:?set path to persistent private keystore}"
+: "${SKYLANDS_KEY_ALIAS:?set persistent key alias}"
+: "${SKYLANDS_KS_PASS:?set keystore password privately}"
+: "${SKYLANDS_KEY_PASS:?set key password privately}"
+: "${SKYLANDS_CERT_SHA256:?set expected signing certificate SHA-256}"
+: "${SKYLANDS_VERSION_CODE:?set integer greater than previous release}"
+: "${SKYLANDS_VERSION_NAME:?set release version name}"
+export SKYLANDS_KS_PASS SKYLANDS_KEY_PASS SKYLANDS_VERSION_CODE SKYLANDS_CERT_SHA256
+keystore="$(realpath "$SKYLANDS_KEYSTORE")"
+test -f "$keystore"
+python3 - "$keystore" "$work" <<'PY'
+from pathlib import Path
+import os, re, sys
+key, work = map(Path, sys.argv[1:])
+if key.is_relative_to(work) or any((p / ".git").exists() for p in key.parents):
+    raise SystemExit("Keep the persistent signing key outside build workspaces and Git checkouts")
+code = os.environ["SKYLANDS_VERSION_CODE"]
+if not re.fullmatch(r"[1-9][0-9]{0,9}", code) or int(code) > 2100000000:
+    raise SystemExit("Invalid versionCode")
+if not re.fullmatch(r"[0-9a-fA-F]{64}", os.environ["SKYLANDS_CERT_SHA256"]):
+    raise SystemExit("Expected certificate digest must be 64 hex characters")
+PY
 : "${ANDROID_NDK_HOME:?set Android NDK r28c}"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 test -d "$SDK"
@@ -63,11 +86,20 @@ mapfile -t java_files < <(find "$sdl_java/org/libsdl/app" -name '*.java')
 javac -source 8 -target 8 -classpath "$JAR" -d "$out/classes" "${java_files[@]}" "$scripts/android/SkylandsActivity.java"
 mapfile -t classes < <(find "$out/classes" -name '*.class')
 "$BT/d8" --lib "$JAR" --min-api 28 --output "$out/dex" "${classes[@]}"
-"$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" -o "$out/unsigned.apk"
+"$BT/aapt2" link -I "$JAR" --manifest "$scripts/android/AndroidManifest.xml" --version-code "$SKYLANDS_VERSION_CODE" --version-name "$SKYLANDS_VERSION_NAME" -o "$out/unsigned.apk"
 cp "$out/dex/classes.dex" "$out/stage/"
 (cd "$out/stage" && zip -0 -r ../unsigned.apk classes.dex lib)
 "$BT/zipalign" -P 16 -f 4 "$out/unsigned.apk" "$out/aligned.apk"
-keytool -genkeypair -keystore "$out/debug.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Skylands Private Debug"
-"$BT/apksigner" sign --ks "$out/debug.jks" --ks-pass pass:android --key-pass pass:android --out "$out/Skylands-private-alpha.apk" "$out/aligned.apk"
-"$BT/apksigner" verify --verbose "$out/Skylands-private-alpha.apk"
+# Fail closed if the supplied key is not the pinned identity.
+"$BT/apksigner" sign --ks "$keystore" --ks-key-alias "$SKYLANDS_KEY_ALIAS" \
+  --ks-pass env:SKYLANDS_KS_PASS --key-pass env:SKYLANDS_KEY_PASS \
+  --out "$out/signed-check.apk" "$out/aligned.apk"
+"$BT/apksigner" verify --verbose --print-certs "$out/signed-check.apk" > "$out/signature.txt"
+actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$out/signature.txt")"
+if [[ "${actual,,}" != "${SKYLANDS_CERT_SHA256,,}" ]]; then
+  rm -f "$out/signed-check.apk"
+  echo "Signing identity mismatch: refusing to release an incompatible update" >&2
+  exit 1
+fi
+mv "$out/signed-check.apk" "$out/Skylands-private-alpha.apk"
 echo "Private APK built locally: $out/Skylands-private-alpha.apk. No gameplay test yet."

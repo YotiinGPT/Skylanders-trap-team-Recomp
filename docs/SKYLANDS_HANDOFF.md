@@ -46,3 +46,15 @@ bash tools/skylands-private/build_private_apk.sh /private/trapteam-work
 ```
 
 This first attempt changes the private workspace; use a fresh workspace if it fails and keep its configure.log/build.log private. It may hit unported Android code in production title or portal targets, and SDL JNI exports / presentation are not yet validated. Keep all upstream sources and license notices; do not distribute the binary. After successful build, install with adb and place your extracted disc in the app-specific external files/game directory, and optional 1024-byte private starter.dump and trap.dump in files/Figures. Package dev.skylands.nativeapp; no ISO/SAF importer yet. Use physical controls initially; touch overlay is pending. No APK, boot or gameplay is claimed by this commit.
+
+## Stable Android signing identity (required for updates)
+
+Keep the application ID dev.skylands.nativeapp for every integrated build. The old dev.skylands.probe diagnostic package is separate and cannot be upgraded into this app. Never generate a fresh signing key per build. On the owner's private workstation, create a persistent key once, outside Git and disposable workspaces, for example:
+
+```sh
+mkdir -m 700 -p "$HOME/.skylands-signing"
+keytool -genkeypair -keystore "$HOME/.skylands-signing/skylands.p12" -storetype PKCS12 -alias skylands -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Skylands"
+keytool -list -v -keystore "$HOME/.skylands-signing/skylands.p12" -alias skylands
+```
+
+Record the certificate SHA-256 without colons in a secure location. Back up the keystore securely; do not upload it or passwords to GitHub or chat. On each private build set SKYLANDS_KEYSTORE, SKYLANDS_KEY_ALIAS, SKYLANDS_KS_PASS, SKYLANDS_KEY_PASS, SKYLANDS_CERT_SHA256, SKYLANDS_VERSION_CODE and SKYLANDS_VERSION_NAME in the local environment. Enter passwords privately (for example shell read -s), never as command-line arguments. For PKCS12 the key password normally equals the store password. Increase versionCode above the last installed version each time; keep a local release record. The builder refuses to generate a new key, verifies the APK certificate against the expected fingerprint and only then names the final APK. Install updates using adb install -r or the Android package installer; preserve data by not uninstalling. Actual signing and upgrade testing require the private key and a built APK; neither is validated yet.

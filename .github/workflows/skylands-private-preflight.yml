@@ -12,4 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Synthetic validation only (no game executable or codegen)
-        run: python3 -m unittest discover -s tools/skylands-private -p 'test_*.py' -v
+        run: |
+          bash -n tools/skylands-private/build_private_apk.sh
+          python3 -m unittest discover -s tools/skylands-private -p 'test_*.py' -v
