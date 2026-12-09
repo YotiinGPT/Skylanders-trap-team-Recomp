@@ -53,6 +53,30 @@ assert s.count(old) == 1, "Unexpected rexcore platform link configuration"
 p.write_text(s.replace(old, new))
 PY
 
+# The donor snapshot adds translation units absent from the inherited manifests.
+# Compile the original implementations, not placeholder symbols. Android SAF
+# remains unsupported by the donor's content URI stub; use extracted files.
+python3 - "$work/sdk" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+for module, target, sources in (
+    ("core", "rexcore", ("fault_context.cpp", "android_system.cpp")),
+    ("system", "rexruntime", ("frame_breakdown.cpp",)),
+    ("ui", "rexui", ("vulkan/loader_override.cpp",)),
+):
+    directory = root / "src" / module
+    manifest = directory / "CMakeLists.txt"
+    content = manifest.read_text()
+    for source in sources:
+        assert (directory / source).is_file(), source
+        assert source not in content, f"Already listed: {source}"
+    content += "\nif(ANDROID)\n    target_sources(" + target + " PRIVATE\n"
+    content += "".join("        " + source + "\n" for source in sources)
+    content += "    )\nendif()\n"
+    manifest.write_text(content)
+PY
+
 git -C "$work/sdk" status --short > "$work/donor-overlay-status.txt"
 # Check that the essential native runtime sources are exactly the donor's, not
 # our earlier experimental adaptation stack.
