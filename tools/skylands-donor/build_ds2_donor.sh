@@ -50,8 +50,31 @@ cp "$work/donor-overlay-status.txt" "$work/result/"
 cp "$work/donor/LICENSE" "$work/result/DS2-LICENSE.txt"
 cp "$work/donor/sdk/LICENSE" "$work/result/SDK-LICENSE.txt"
 printf '%s\n' 'DS2 donor 7af1c924d93452c736184d80bde45c4000c828e6' 'Original SDK infrastructure c94f5ebdcb3c9d1a460ca48e04f9758448f8d518' 'Not a byte-identical donor build: missing donor build manifests inherited from exact upstream.' > "$work/result/PROVENANCE.txt"
+# LLVM 19 (NDK r28c) gates jthread and stop_token behind its experimental
+# library switch. Use the actual libc++ implementation, not a replacement
+# timer or cancellation shim. Check compile AND link before spending time
+# on the full cross-build.
+cat > "$work/jthread-check.cpp" <<'CPP'
+#include <thread>
+#include <stop_token>
+#include <condition_variable>
+#include <mutex>
+int main() {
+  std::mutex m;
+  std::condition_variable_any cv;
+  std::jthread t([&](std::stop_token st) {
+    std::unique_lock lock(m);
+    cv.wait(lock, st, [] { return false; });
+  });
+  t.request_stop();
+}
+CPP
+ndk_cxx="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++"
+"$ndk_cxx" -std=c++23 -fexperimental-library "$work/jthread-check.cpp" -o "$work/jthread-check" 2>&1 | tee "$work/result/jthread-preflight.log"
+echo "NDK_JTHREAD_COMPILE_LINK_OK" | tee -a "$work/result/jthread-preflight.log"
 args=(
   -G Ninja
+  -DCMAKE_CXX_FLAGS=-fexperimental-library
   "-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28
   -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release
@@ -62,7 +85,7 @@ args=(
 # Use SDK build directly rather than the DS2 game target. Do not use old
 # Skylands native libraries, nor rename an FH1-specific GPU plugin.
 cmake -S "$work/sdk" -B "$work/build" "${args[@]}" 2>&1 | tee "$work/result/sdk-configure.log"
-cmake --build "$work/build" --target rexruntime rexgpu-xenos --parallel 2 2>&1 | tee "$work/result/sdk-build.log"
+cmake --build "$work/build" --target rexruntime rexgpu-xenos --parallel 2 -- -k 8 2>&1 | tee "$work/result/sdk-build.log"
 echo "DONOR_RUNTIME_COMPILED" | tee "$work/result/runtime-status.txt"
 # Reuse the real existing virtual portal, not a newly designed implementation.
 fetch_pin portal https://github.com/tsapZ/skylanders-portal.git f4baa9ddbd0a278b991e33dea8e629d1fbd20889
