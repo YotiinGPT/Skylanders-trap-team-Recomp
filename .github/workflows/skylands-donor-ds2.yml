@@ -1,0 +1,42 @@
+name: Skylands DS2 donor migration
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-donor/**'
+      - '.github/workflows/skylands-donor-ds2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-ds2-donor
+  cancel-in-progress: false
+jobs:
+  donor-runtime-and-portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android NDK r28c
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          ndk="$sdk/ndk/28.2.13676358"
+          if [[ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]]; then
+            manager="$(command -v sdkmanager || find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdk" 'ndk;28.2.13676358'
+          fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Compile DS2 donor runtime and existing portal
+        run: |
+          bash -n tools/skylands-donor/build_ds2_donor.sh
+          bash tools/skylands-donor/build_ds2_donor.sh "$RUNNER_TEMP/skylands-ds2-donor"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skylands-ds2-donor-build-report
+          path: ${{ runner.temp }}/skylands-ds2-donor/result/
+          if-no-files-found: warn
+          retention-days: 14
