@@ -39,6 +39,20 @@ s = s.replace(old, "if(ANDROID)\n    target_link_libraries(rexui PUBLIC android 
 p.write_text(s)
 PY
 
+
+# Android is UNIX, but Bionic provides pthread and realtime APIs in libc.
+# Patch only the inherited build manifest; keep all donor C++ sources intact.
+python3 - "$work/sdk/src/core/CMakeLists.txt" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+old = "if(APPLE)\n    target_link_libraries(rexcore PRIVATE pthread)\nelseif(UNIX)\n    target_link_libraries(rexcore PRIVATE pthread rt dl)\nendif()"
+new = "if(ANDROID)\n    target_link_libraries(rexcore PRIVATE dl)\nelseif(APPLE)\n    target_link_libraries(rexcore PRIVATE pthread)\nelseif(UNIX)\n    target_link_libraries(rexcore PRIVATE pthread rt dl)\nendif()"
+assert s.count(old) == 1, "Unexpected rexcore platform link configuration"
+p.write_text(s.replace(old, new))
+PY
+
 git -C "$work/sdk" status --short > "$work/donor-overlay-status.txt"
 # Check that the essential native runtime sources are exactly the donor's, not
 # our earlier experimental adaptation stack.
