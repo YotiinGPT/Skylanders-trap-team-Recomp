@@ -22,6 +22,23 @@ git -C "$work/sdk" submodule update --init --recursive --depth 1
 # The public snapshot also omits top-level and most nested CMakeLists.txt.
 # Preserve the exact upstream build infrastructure; donor files take precedence.
 cp -a "$work/donor/sdk/." "$work/sdk/"
+# The omitted donor CMake manifest comes from the desktop SDK release.
+# Select the donor's Android surface source and Android NDK libraries instead
+# of desktop X11/Wayland dependencies. No donor C++ source is modified.
+python3 - "$work/sdk/src/ui/CMakeLists.txt" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+old = "elseif(APPLE)\n    set(REXUI_PLATFORM_SOURCES"
+assert s.count(old) == 1
+s = s.replace(old, "elseif(ANDROID)\n    set(REXUI_PLATFORM_SOURCES surface_android.cpp)\n"+old)
+old = "if(UNIX AND NOT APPLE)\n    find_package(PkgConfig REQUIRED)"
+assert s.count(old) == 1
+s = s.replace(old, "if(ANDROID)\n    target_link_libraries(rexui PUBLIC android log)\nelseif(UNIX AND NOT APPLE)\n    find_package(PkgConfig REQUIRED)")
+p.write_text(s)
+PY
+
 git -C "$work/sdk" status --short > "$work/donor-overlay-status.txt"
 # Check that the essential native runtime sources are exactly the donor's, not
 # our earlier experimental adaptation stack.
