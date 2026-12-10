@@ -1,0 +1,56 @@
+{
+  "status": "development-only; not an installable recipe or game profile",
+  "game": {
+    "id": "trapteam",
+    "title": "Skylanders Trap Team",
+    "title_ids": [
+      "41560911"
+    ]
+  },
+  "source": {
+    "formats": [
+      "xiso"
+    ],
+    "pick": "file",
+    "initial_support": "seekable local ISO; ZIP integration deferred"
+  },
+  "inputs": {
+    "xex": {
+      "path": "${GAME}/game/default.xex",
+      "sha256": [
+        "f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35",
+        "81459e26a7663697d2979e9340c399b5e564d76f23adc255bc76b5fdaae4342f"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "extract",
+      "kind": "extract",
+      "label": "Extracting game files",
+      "weight": 120,
+      "format": "xiso",
+      "to": "${GAME}",
+      "keeps_game": true
+    },
+    {
+      "id": "check-xex",
+      "kind": "verify",
+      "label": "Checking game version",
+      "weight": 1,
+      "files": {
+        "${GAME}/game/default.xex": [
+          "f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35",
+          "81459e26a7663697d2979e9340c399b5e564d76f23adc255bc76b5fdaae4342f"
+        ]
+      },
+      "message": "unsupported_game_version"
+    }
+  ],
+  "blocked_on": [
+    "Trap Team XenonRecomp compatibility and generated context",
+    "title-specific runtime hooks and native renderer shader inputs",
+    "portal runtime ABI adaptation",
+    "measured game/work/install space and end-to-end profile validation"
+  ]
+}
