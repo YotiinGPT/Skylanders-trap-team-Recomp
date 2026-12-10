@@ -39,7 +39,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
 
 set(PORTAL_ROOT "$work/portal")
 add_subdirectory("$psrc" "\${CMAKE_BINARY_DIR}/skylands-portal")
-target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp")
+target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp" "$isrc/kernel_imports.cpp")
 target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
 CMAKE
   cp "$work/portal/LICENSE" "$work/report/PORTAL-LICENSE.txt"
@@ -62,6 +62,12 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   cp "$work/build/skylands-portal/libskylands-portal.a" "$work/report/"
   cp "$archive" "$work/report/"
   echo XDROID360_XAM_IMPORTS_COMPILED | tee "$work/report/runtime-status.txt"
+  for symbol in ExAllocatePoolWithTag ExAllocatePoolTypeWithTag ExFreePool XeCryptSha; do
+    grep -E " T __imp__${symbol}\\(" "$work/report/runtime-symbols.txt"
+  done
+  # Compile the SDL shared library explicitly and export all profile archives.
+  cmake --build "$work/build" --target SDL3-shared --parallel 2 2>&1 | tee "$work/report/sdl-build.log"
+  python3 -I "$isrc/export_link_inputs.py" "$work/xdroid360" "$work/build" "$work/report/link-inputs" "$ndk_bin/llvm-nm"
 else
   echo XDROID360_UPSTREAM_RUNTIME_COMPILED | tee "$work/report/runtime-status.txt"
 fi
