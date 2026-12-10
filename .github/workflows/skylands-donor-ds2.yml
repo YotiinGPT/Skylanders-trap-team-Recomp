@@ -1,10 +1,6 @@
 name: Skylands DS2 donor migration
 on:
-  push:
-    branches: [skylands-xbox360-probe]
-    paths:
-      - 'tools/skylands-donor/**'
-      - '.github/workflows/skylands-donor-ds2.yml'
+  # Historical comparison only; XDroid360 is now the active base.
   workflow_dispatch:
 permissions:
   contents: read
