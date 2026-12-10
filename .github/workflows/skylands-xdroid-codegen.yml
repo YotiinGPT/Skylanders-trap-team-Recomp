@@ -1,0 +1,33 @@
+name: Skylands XDroid360 host codegen tool
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-xdroid-codegen/**'
+      - '.github/workflows/skylands-xdroid-codegen.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-xdroid-codegen
+  cancel-in-progress: false
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify build tools
+        run: |
+          clang++ --version
+          cmake --version
+          ninja --version
+      - name: Build pinned patched XenonRecomp for private workstation
+        run: bash tools/skylands-xdroid-codegen/build_host.sh "$RUNNER_TEMP/skylands-xenon"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skylands-xdroid-host-codegen
+          path: ${{ runner.temp }}/skylands-xenon/report/
+          if-no-files-found: warn
+          retention-days: 14
