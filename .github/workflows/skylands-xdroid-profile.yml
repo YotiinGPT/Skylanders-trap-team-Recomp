@@ -4,6 +4,9 @@ on:
     branches: [skylands-xbox360-probe]
     paths:
       - 'tools/skylands-xdroid-profile/**'
+      - 'tools/skylands-xdroid-integration/**'
+      - 'tools/skylands-xdroid360/build_upstream.sh'
+      - 'tools/skylands-xdroid-portal/**'
       - '.github/workflows/skylands-xdroid-profile.yml'
   workflow_dispatch:
 permissions:

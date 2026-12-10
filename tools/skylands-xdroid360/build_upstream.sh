@@ -41,6 +41,10 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   "$work/xam-offline-test"
   echo XAM_OFFLINE_STATE_TEST_OK > "$work/report/xam-offline-test.txt"
   python3 -I "$isrc/patch_rtl.py" recomp/DAORecomp/kernel/xboxkrnl_rtl.cpp
+  c++ -std=c++20 -O2 -I"$isrc" "$isrc/save_quarantine_test.cpp" -o "$work/save-quarantine-test"
+  "$work/save-quarantine-test"
+  echo SAVE_QUARANTINE_TEST_OK > "$work/report/save-quarantine-test.txt"
+  python3 -I "$isrc/patch_content.py" recomp/DAORecomp/kernel/xam.cpp
   # Only add title-specific sources at the build boundary. Do not change
   # donor renderer, guest memory, SDL or audio code.
   cat >> android/app/src/main/cpp/CMakeLists.txt <<CMAKE
@@ -48,6 +52,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
 set(PORTAL_ROOT "$work/portal")
 add_subdirectory("$psrc" "\${CMAKE_BINARY_DIR}/skylands-portal")
 target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp" "$isrc/kernel_imports.cpp" "$isrc/xam_offline_imports.cpp")
+target_include_directories(daodroid-runtime PRIVATE "$isrc")
 target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
 CMAKE
   cp "$work/portal/LICENSE" "$work/report/PORTAL-LICENSE.txt"
@@ -92,7 +97,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   cp "$work/build/skylands-portal/libskylands-portal.a" "$work/report/"
   cp "$archive" "$work/report/"
   echo XDROID360_XAM_IMPORTS_COMPILED | tee "$work/report/runtime-status.txt"
-  for symbol in ExAllocatePoolWithTag ExAllocatePoolTypeWithTag ExFreePool XeCryptSha NtPulseEvent RtlCompareStringN _snprintf XamLoaderSetLaunchData XamLoaderGetLaunchDataSize XamLoaderGetLaunchData XamInputGetKeystroke XamInputGetKeystrokeEx XamUserGetDeviceContext; do
+  for symbol in ExAllocatePoolWithTag ExAllocatePoolTypeWithTag ExFreePool XeCryptSha NtPulseEvent RtlCompareStringN _snprintf XamLoaderSetLaunchData XamLoaderGetLaunchDataSize XamLoaderGetLaunchData XamInputGetKeystroke XamInputGetKeystrokeEx XamUserGetDeviceContext XamContentDelete; do
     grep -E " T __imp__${symbol}\\(" "$work/report/runtime-symbols.txt"
   done
   # Compile the SDL shared library explicitly and export all profile archives.
