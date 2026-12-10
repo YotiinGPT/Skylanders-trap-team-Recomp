@@ -48,6 +48,20 @@ target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp" "$isrc/kernel_im
 target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
 CMAKE
   cp "$work/portal/LICENSE" "$work/report/PORTAL-LICENSE.txt"
+  if [[ "${SKYLANDS_DIAGNOSTIC_NO_DAO_HOOKS:-0}" == 1 ]]; then
+    prof="$skylands_root/tools/skylands-xdroid-profile"
+    python3 -I "$prof/prepare_diagnostic.py" "$work/xdroid360" | tee "$work/report/profile-patch.log"
+    cat >> android/app/src/main/cpp/CMakeLists.txt <<'CMAKE'
+
+target_compile_definitions(daodroid-runtime PRIVATE SKYLANDS_DIAGNOSTIC_NO_DAO_HOOKS=1)
+target_compile_definitions(dao-front PRIVATE SKYLANDS_DIAGNOSTIC_NO_DAO_HOOKS=1)
+CMAKE
+    cp "$prof/build_info_trapteam.cpp" "$work/report/"
+    cp "$work/xdroid360/recomp/DAORecompLib/build_info.h" "$work/report/"
+    cp "$prof/scan_shader_candidates.py" "$work/report/"
+    cp "$work/xdroid360/toolchain/shaderlib/xdroid360_shaderlib.cpp" "$work/report/"
+    echo DIAGNOSTIC_ONLY_NOT_RUNNABLE > "$work/report/profile-status.txt"
+  fi
 fi
 # Match the upstream profile build, not a Skylands/DS2 patched SDK.
 cmake -G Ninja -S android/app/src/main/cpp -B "$work/build" \
@@ -64,6 +78,14 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   for symbol in GetRaw GetRawEx SetRaw SetRawEx; do
     grep -E " T __imp__XamInputNonController${symbol}\\(" "$work/report/runtime-symbols.txt"
   done
+  if [[ "${SKYLANDS_DIAGNOSTIC_NO_DAO_HOOKS:-0}" == 1 ]]; then
+    "$ndk_bin/llvm-nm" -C -u "$archive" "$work/build/libdao-front.a" > "$work/report/diagnostic-undefined.txt"
+    if grep -E ' U __imp__sub_[0-9A-Fa-f]+' "$work/report/diagnostic-undefined.txt"; then
+      echo "Residual donor hooks; audit rather than stub" >&2
+      exit 1
+    fi
+    echo DAO_STATIC_HOOK_REFERENCES_REMOVED > "$work/report/static-hook-status.txt"
+  fi
   cp "$work/build/skylands-portal/libskylands-portal.a" "$work/report/"
   cp "$archive" "$work/report/"
   echo XDROID360_XAM_IMPORTS_COMPILED | tee "$work/report/runtime-status.txt"
