@@ -3,6 +3,7 @@
 # XDroid360 source-first baseline: exact upstream runtime/renderer; no game data.
 set -euo pipefail
 : "${ANDROID_NDK_HOME:?Use upstream NDK 27.3.13750724}"
+skylands_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(realpath -m "${1:?new build directory required}")"
 test ! -e "$work"
 mkdir -p "$work/report"
@@ -23,6 +24,26 @@ cp NOTICE.md "$work/report/XDROID360-NOTICE.md"
 cp native-renderer/LICENSE "$work/report/NATIVE-RENDERER-LICENSE.txt"
 cp native-renderer/NOTICE.md "$work/report/NATIVE-RENDERER-NOTICE.md"
 python3 -I scripts/fetch_build_sources.py 2>&1 | tee "$work/report/dependencies.log"
+# Opt-in integration compile; keep upstream baseline path unchanged.
+if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
+  psrc="$skylands_root/tools/skylands-xdroid-portal"
+  isrc="$skylands_root/tools/skylands-xdroid-integration"
+  git init -q "$work/portal"
+  git -C "$work/portal" remote add origin https://github.com/tsapZ/skylanders-portal.git
+  git -C "$work/portal" fetch --depth=1 origin f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  git -C "$work/portal" checkout --detach FETCH_HEAD
+  test "$(git -C "$work/portal" rev-parse HEAD)" = f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  # Only add title-specific sources at the build boundary. Do not change
+  # donor renderer, guest memory, SDL or audio code.
+  cat >> android/app/src/main/cpp/CMakeLists.txt <<CMAKE
+
+set(PORTAL_ROOT "$work/portal")
+add_subdirectory("$psrc" "\${CMAKE_BINARY_DIR}/skylands-portal")
+target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp")
+target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
+CMAKE
+  cp "$work/portal/LICENSE" "$work/report/PORTAL-LICENSE.txt"
+fi
 # Match the upstream profile build, not a Skylands/DS2 patched SDK.
 cmake -G Ninja -S android/app/src/main/cpp -B "$work/build" \
   "-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
@@ -31,6 +52,18 @@ cmake -G Ninja -S android/app/src/main/cpp -B "$work/build" \
 cmake --build "$work/build" --target native-renderer --parallel 2 2>&1 | tee "$work/report/native-renderer.log"
 echo XDROID360_NATIVE_RENDERER_COMPILED | tee "$work/report/renderer-status.txt"
 cmake --build "$work/build" --target daodroid-runtime dao-front --parallel 2 2>&1 | tee "$work/report/runtime.log"
-echo XDROID360_UPSTREAM_RUNTIME_COMPILED | tee "$work/report/runtime-status.txt"
+if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
+  ndk_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+  archive="$work/build/runtime/libdaodroid-runtime.a"
+  "$ndk_bin/llvm-nm" -C --defined-only "$archive" > "$work/report/runtime-symbols.txt"
+  for symbol in GetRaw GetRawEx SetRaw SetRawEx; do
+    grep -E " T __imp__XamInputNonController${symbol}\\(" "$work/report/runtime-symbols.txt"
+  done
+  cp "$work/build/skylands-portal/libskylands-portal.a" "$work/report/"
+  cp "$archive" "$work/report/"
+  echo XDROID360_XAM_IMPORTS_COMPILED | tee "$work/report/runtime-status.txt"
+else
+  echo XDROID360_UPSTREAM_RUNTIME_COMPILED | tee "$work/report/runtime-status.txt"
+fi
 # No runnable Trap Team profile, APK, private game code, or signing key here.
 # DAO is only the upstream compile baseline, not a game to be shipped in Skylands.

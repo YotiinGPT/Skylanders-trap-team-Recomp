@@ -1,0 +1,48 @@
+name: Skylands XDroid360 integrated XAM runtime
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-xdroid-integration/**'
+      - '.github/workflows/skylands-xdroid-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-xdroid-integration
+  cancel-in-progress: false
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install pinned NDK and CMake
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          manager="$(command -v sdkmanager || find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1)"
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" 'ndk;27.3.13750724' 'cmake;3.22.1'
+          echo "ANDROID_NDK_HOME=$sdk/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          echo "$sdk/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Compile XDroid360 with Trap Team portal imports
+        env:
+          SKYLANDS_XDROID_PORTAL_INTEGRATION: '1'
+        run: |
+          bash -n tools/skylands-xdroid360/build_upstream.sh
+          bash tools/skylands-xdroid360/build_upstream.sh "$RUNNER_TEMP/skylands-xdroid-integrated"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skylands-xdroid360-integrated-runtime
+          path: ${{ runner.temp }}/skylands-xdroid-integrated/report/
+          if-no-files-found: warn
+          retention-days: 14
