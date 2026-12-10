@@ -33,6 +33,11 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   git -C "$work/portal" fetch --depth=1 origin f4baa9ddbd0a278b991e33dea8e629d1fbd20889
   git -C "$work/portal" checkout --detach FETCH_HEAD
   test "$(git -C "$work/portal" rev-parse HEAD)" = f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  # Test generic ANSI comparison on host and reuse the donor's vararg formatter.
+  c++ -std=c++20 -O2 -I"$isrc" "$isrc/ansi_compare_test.cpp" -o "$work/ansi-compare-test"
+  "$work/ansi-compare-test"
+  echo ANSI_COMPARE_TEST_OK > "$work/report/ansi-compare-test.txt"
+  python3 -I "$isrc/patch_rtl.py" recomp/DAORecomp/kernel/xboxkrnl_rtl.cpp
   # Only add title-specific sources at the build boundary. Do not change
   # donor renderer, guest memory, SDL or audio code.
   cat >> android/app/src/main/cpp/CMakeLists.txt <<CMAKE
@@ -62,7 +67,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   cp "$work/build/skylands-portal/libskylands-portal.a" "$work/report/"
   cp "$archive" "$work/report/"
   echo XDROID360_XAM_IMPORTS_COMPILED | tee "$work/report/runtime-status.txt"
-  for symbol in ExAllocatePoolWithTag ExAllocatePoolTypeWithTag ExFreePool XeCryptSha; do
+  for symbol in ExAllocatePoolWithTag ExAllocatePoolTypeWithTag ExFreePool XeCryptSha NtPulseEvent RtlCompareStringN _snprintf; do
     grep -E " T __imp__${symbol}\\(" "$work/report/runtime-symbols.txt"
   done
   # Compile the SDL shared library explicitly and export all profile archives.

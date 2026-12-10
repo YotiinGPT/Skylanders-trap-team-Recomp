@@ -5,6 +5,8 @@
 #include "stdafx.h"
 #include "kernel/function.h"
 #include <TinySHA1.hpp>
+#include "kernel/objects.h"
+#include "ansi_compare.h"
 
 namespace skylands {
 namespace {
@@ -74,4 +76,49 @@ PPC_FUNC(__imp__ExFreePool) {
 PPC_FUNC(__imp__XeCryptSha) {
     skylands::sha(base,ctx.r3.u32,ctx.r4.u32,ctx.r5.u32,ctx.r6.u32,
         ctx.r7.u32,ctx.r8.u32,ctx.r9.u32,ctx.r10.u32);
+}
+
+// Same register ordering as the donor's NtSetEvent; delegate the pulse to its
+// existing Event::Pulse implementation (which is explicitly approximate).
+PPC_FUNC(__imp__NtPulseEvent) {
+    using namespace dao::kernel;
+    const uint32_t addr=ctx.r4.u32;
+    if(addr && !skylands::mapped(base,addr,4)) {ctx.r3.u64=X_STATUS_INVALID_PARAMETER;return;}
+    auto e=LookupHandle<Event>(ctx.r3.u32,ObjectType::Event);
+    if(!e) {ctx.r3.u64=X_STATUS_INVALID_HANDLE;return;}
+    const uint32_t previous=uint32_t(e->Pulse());
+    if(addr) {
+        for(unsigned i=0;i<4;++i) base[addr+i]=uint8_t(previous>>(24-8*i));
+    }
+    ctx.r3.u64=X_STATUS_SUCCESS;
+}
+
+// Bounded guest ANSI string comparison. ReXGlue's RtlCompareStringN uses
+// prefix comparison and a 0xffff sentinel for NUL-terminated strings.
+// Deliberately cap sentinel scanning at 65535 bytes; do not walk arbitrary
+// unmapped guest memory. ASCII case folding, not full Xbox code page support.
+PPC_FUNC(__imp__RtlCompareStringN) {
+    const uint32_t a=ctx.r3.u32,b=ctx.r5.u32;
+    uint32_t an=ctx.r4.u32,bn=ctx.r6.u32;
+    const bool fold=ctx.r7.u32!=0;
+    auto read=[base](uint32_t addr,uint32_t n)->std::optional<std::span<const uint8_t>> {
+        if(!n) return std::span<const uint8_t>{};
+        if(!skylands::mapped(base,addr,1)) return std::nullopt;
+        if(n==0xffffu) {
+            const size_t cap=size_t(std::min<uint64_t>(n,0x100000000ull-addr));
+            const auto* start=base+addr;
+            const auto* end=static_cast<const uint8_t*>(std::memchr(start,0,cap));
+            if(!end) return std::nullopt;
+            n=uint32_t(end-start);
+        } else if(!skylands::mapped(base,addr,n)) return std::nullopt;
+        return std::span<const uint8_t>{base+addr,n};
+    };
+    auto av=read(a,an),bv=read(b,bn);
+    if(!av || !bv) {
+        // The native comparison has no error status; use a non-equal result
+        // for invalid spans rather than reading out of range.
+        ctx.r3.s64=-1;
+        return;
+    }
+    ctx.r3.s64=skylands::CompareAnsiPrefix(*av,*bv,fold);
 }
