@@ -1,3 +1,7 @@
+# Historical DS2 migration — superseded
+
+The user selected XDroid360 as the primary base on 2026-12-09. See [current migration](../skylands-xdroid360/README.md). Retain this history for reference; do not continue the DS2 path as the primary build.
+
 # Donor-first migration — user direction 2026-12-08
 Supersedes incremental 0.4.x runtime experiments. 0.4.5 failed validation; do not package another old-stack APK. No new features or device tests until migration build and review pass. Branch skylands-xbox360-probe only; preserve Wii U backup and prior commits.
 ## Primary donor

@@ -1,0 +1,33 @@
+name: Skylands XDroid360 upstream baseline
+on:
+  push:
+    branches: [skylands-xbox360-probe]
+    paths:
+      - 'tools/skylands-xdroid360/**'
+      - '.github/workflows/skylands-xdroid360.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: skylands-xdroid360
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XDroid360's pinned NDK and CMake
+        run: |
+          sdkmanager 'ndk;27.3.13750724' 'cmake;3.22.1'
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Compile unmodified upstream native renderer and profile runtime
+        run: bash tools/skylands-xdroid360/build_upstream.sh "$RUNNER_TEMP/skylands-xdroid360"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skylands-xdroid360-baseline-report
+          path: ${{ runner.temp }}/skylands-xdroid360/report/
+          if-no-files-found: warn
+          retention-days: 14
