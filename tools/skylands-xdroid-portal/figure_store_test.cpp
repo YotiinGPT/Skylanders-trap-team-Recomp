@@ -44,7 +44,7 @@ int main() {
   }
 
   SoftwarePortal portal;
-  skylanders::PortalFigureStore store;
+  skylands::PortalFigureStore store;
   if (!store.Load(portal, figures)) return 4;
   if (!portal.HasFigure(0) || portal.HasFigure(1)) return 5;
 
