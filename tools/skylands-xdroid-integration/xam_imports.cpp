@@ -3,6 +3,7 @@
 // The protocol is delegated to the original SoftwarePortal and XamBridge.
 #include "stdafx.h"
 #include "kernel/function.h"
+#include "kernel/vfs.h"
 #include "portal_boundary.h"
 #include "xam_noncontroller_abi.h"
 
@@ -11,6 +12,14 @@ namespace {
 constexpr uint32_t kInvalidParameter = 87;
 PortalBoundary& portal() {
   static PortalBoundary instance;
+  // The first guest portal call occurs after VfsInit. Load existing figure dumps
+  // from the same user-data root that owns this game's saves.
+  static const bool initialized = [] {
+    if (!instance.InitializeFigures(dao::kernel::VfsUserRoot() / "Figures"))
+      LOGE("Skylands portal: figure store initialization failed");
+    return true;
+  }();
+  (void)initialized;
   return instance;
 }
 // The pinned Android GuestMemory::Init maps the whole 4 GiB reservation read/write
@@ -40,7 +49,7 @@ uint32_t set(uint8_t* base, uint32_t device, uint32_t buffer, uint32_t size) {
 } // namespace
 } // namespace skylands
 
-// Register order is decoded by the host-tested helpers above. The non-Ex
+// Register order follows the pinned non-controller XAM ABI. The non-Ex
 // variants target the legacy portal device; Ex takes the device explicitly.
 PPC_FUNC(__imp__XamInputNonControllerGetRaw) {
   const auto a = skylands::xam_abi::get_raw(ctx.r3.u32, ctx.r4.u32, ctx.r5.u32);
