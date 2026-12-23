@@ -57,7 +57,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   cat >> android/app/src/main/cpp/CMakeLists.txt <<CMAKE
 
 set(PORTAL_ROOT "$work/portal")
-add_subdirectory("$psrc" "${CMAKE_BINARY_DIR}/skylands-portal")
+add_subdirectory("$psrc" "\${CMAKE_BINARY_DIR}/skylands-portal")
 target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp" "$isrc/kernel_imports.cpp" "$isrc/xam_offline_imports.cpp" "$isrc/apc_imports.cpp")
 target_include_directories(daodroid-runtime PRIVATE "$isrc")
 target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
