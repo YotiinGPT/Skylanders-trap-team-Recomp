@@ -33,10 +33,13 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   git -C "$work/portal" fetch --depth=1 origin f4baa9ddbd0a278b991e33dea8e629d1fbd20889
   git -C "$work/portal" checkout --detach FETCH_HEAD
   test "$(git -C "$work/portal" rev-parse HEAD)" = f4baa9ddbd0a278b991e33dea8e629d1fbd20889
-  # Test generic ANSI comparison on host and reuse the donor's vararg formatter.
+  # Test generic ANSI comparison and the XAM non-controller ABI on the host.
   c++ -std=c++20 -O2 -I"$isrc" "$isrc/ansi_compare_test.cpp" -o "$work/ansi-compare-test"
   "$work/ansi-compare-test"
   echo ANSI_COMPARE_TEST_OK > "$work/report/ansi-compare-test.txt"
+  c++ -std=c++20 -O2 -I"$isrc" "$isrc/xam_noncontroller_abi_test.cpp" -o "$work/xam-noncontroller-abi-test"
+  "$work/xam-noncontroller-abi-test"
+  echo XAM_NONCONTROLLER_ABI_TEST_OK > "$work/report/xam-noncontroller-abi-test.txt"
   c++ -std=c++20 -O2 -I"$isrc" "$isrc/xam_offline_test.cpp" -o "$work/xam-offline-test"
   "$work/xam-offline-test"
   echo XAM_OFFLINE_STATE_TEST_OK > "$work/report/xam-offline-test.txt"
@@ -54,7 +57,7 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   cat >> android/app/src/main/cpp/CMakeLists.txt <<CMAKE
 
 set(PORTAL_ROOT "$work/portal")
-add_subdirectory("$psrc" "\${CMAKE_BINARY_DIR}/skylands-portal")
+add_subdirectory("$psrc" "${CMAKE_BINARY_DIR}/skylands-portal")
 target_sources(daodroid-runtime PRIVATE "$isrc/xam_imports.cpp" "$isrc/kernel_imports.cpp" "$isrc/xam_offline_imports.cpp" "$isrc/apc_imports.cpp")
 target_include_directories(daodroid-runtime PRIVATE "$isrc")
 target_link_libraries(daodroid-runtime PUBLIC skylands-portal)
