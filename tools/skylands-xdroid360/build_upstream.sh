@@ -28,7 +28,7 @@ python3 -I scripts/fetch_build_sources.py 2>&1 | tee "$work/report/dependencies.
 if [[ "${SKYLANDS_XDROID_HOST_CODEGEN:-0}" == 1 ]]; then
   xenon_src="$work/xdroid360/recomp/tools/XenonRecomp"
   test "$(git -C "$xenon_src" rev-parse HEAD)" = ddd128bcca99fe8bfbb99bea583c972351fa6ace
-  cmake -S "$xenon_src" -B "$work/xenon-host" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 2>&1 | tee "$work/report/xenon-host-configure.log"
+  cmake -S "$xenon_src" -B "$work/xenon-host" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS=-fms-extensions 2>&1 | tee "$work/report/xenon-host-configure.log"
   cmake --build "$work/xenon-host" --target XenonRecomp XenonAnalyse --parallel 2 2>&1 | tee "$work/report/xenon-host-build.log"
   host="$work/report/host-tools"
   mkdir -p "$host/licenses"
