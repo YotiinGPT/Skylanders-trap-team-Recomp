@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: skylands-xdroid-profile
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   runtime:
     runs-on: ubuntu-latest
