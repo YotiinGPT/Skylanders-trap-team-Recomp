@@ -33,6 +33,11 @@ if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   git -C "$work/portal" fetch --depth=1 origin f4baa9ddbd0a278b991e33dea8e629d1fbd20889
   git -C "$work/portal" checkout --detach FETCH_HEAD
   test "$(git -C "$work/portal" rev-parse HEAD)" = f4baa9ddbd0a278b991e33dea8e629d1fbd20889
+  # Fail fast on host page sizes that cannot represent the 0xE0000000 +0x1000 alias.
+  # This does not add 16 KiB support; it avoids reserving guest memory before refusal.
+  python3 -I "$isrc/patch_host_page_preflight.py" --self-test
+  python3 -I "$isrc/patch_host_page_preflight.py" --root "$work/xdroid360"
+  echo "HOST_PAGE_PREFLIGHT_APPLIED_OR_VERIFIED" > "$work/report/host-page-preflight.txt"
   # Test generic ANSI comparison and the XAM non-controller ABI on the host.
   c++ -std=c++20 -O2 -I"$isrc" "$isrc/ansi_compare_test.cpp" -o "$work/ansi-compare-test"
   "$work/ansi-compare-test"
