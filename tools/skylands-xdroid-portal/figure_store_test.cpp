@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "figure_store.h"
 
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <string>
 
 #include "portal/figure_file.h"
 
@@ -42,7 +44,7 @@ int main() {
   }
 
   SoftwarePortal portal;
-  skylands::PortalFigureStore store;
+  skylanders::PortalFigureStore store;
   if (!store.Load(portal, figures)) return 4;
   if (!portal.HasFigure(0) || portal.HasFigure(1)) return 5;
 
