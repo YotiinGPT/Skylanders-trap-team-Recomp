@@ -24,6 +24,39 @@ cp NOTICE.md "$work/report/XDROID360-NOTICE.md"
 cp native-renderer/LICENSE "$work/report/NATIVE-RENDERER-LICENSE.txt"
 cp native-renderer/NOTICE.md "$work/report/NATIVE-RENDERER-NOTICE.md"
 python3 -I scripts/fetch_build_sources.py 2>&1 | tee "$work/report/dependencies.log"
+# Optional host-side XenonRecomp toolchain; no XEX or generated game code is included.
+if [[ "${SKYLANDS_XDROID_HOST_CODEGEN:-0}" == 1 ]]; then
+  xenon_src="$work/xdroid360/recomp/tools/XenonRecomp"
+  test "$(git -C "$xenon_src" rev-parse HEAD)" = ddd128bcca99fe8bfbb99bea583c972351fa6ace
+  cmake -S "$xenon_src" -B "$work/xenon-host" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 2>&1 | tee "$work/report/xenon-host-configure.log"
+  cmake --build "$work/xenon-host" --target XenonRecomp XenonAnalyse --parallel 2 2>&1 | tee "$work/report/xenon-host-build.log"
+  host="$work/report/host-tools"
+  mkdir -p "$host/licenses"
+  cp "$work/xenon-host/XenonRecomp/XenonRecomp" "$host/"
+  cp "$work/xenon-host/XenonAnalyse/XenonAnalyse" "$host/"
+  cp "$xenon_src/XenonUtils/ppc_context.h" "$host/"
+  cp "$xenon_src/LICENSE.md" "$host/XenonRecomp-LICENSE.md"
+  while IFS= read -r -d '' license; do
+    rel="${license#"$xenon_src/"}"
+    mkdir -p "$host/licenses/$(dirname "$rel")"
+    cp "$license" "$host/licenses/$rel"
+  done < <(find "$xenon_src/thirdparty" -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' -o -iname 'UNLICENSE*' \) -print0)
+  "$host/XenonRecomp" 2>&1 | grep -q 'Usage: XenonRecomp'
+  "$host/XenonAnalyse" 2>&1 | grep -q 'Usage: XenonAnalyse'
+  cat > "$host/README.txt" <<'EOF'
+Pinned host tools for private, local Trap Team code generation.
+Source: hedge-dev/XenonRecomp at ddd128bcca99fe8bfbb99bea583c972351fa6ace
+XDroid360: 68fb1c7ddcb1edfe029dbebd3268fa8baa085e37
+Runtime submodule: 4f86f897abe2264bcc82cb5044a4f249f4671852
+No XEX, generated title code, game assets, signing material or APK is included.
+
+Usage (private workspace only):
+  XenonAnalyse <private>/game/default.xex <private>/config/trapteam_switch_tables.toml
+  XenonRecomp <private>/config/trapteam.toml <host-tools>/ppc_context.h
+EOF
+  (cd "$host" && sha256sum XenonRecomp XenonAnalyse ppc_context.h > SHA256SUMS)
+  echo HOST_XENONRECOMP_AND_ANALYSE_READY > "$work/report/host-codegen-status.txt"
+fi
 # Opt-in integration compile; keep upstream baseline path unchanged.
 if [[ "${SKYLANDS_XDROID_PORTAL_INTEGRATION:-0}" == 1 ]]; then
   psrc="$skylands_root/tools/skylands-xdroid-portal"

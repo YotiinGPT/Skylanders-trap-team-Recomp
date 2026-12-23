@@ -37,6 +37,7 @@ jobs:
       - name: Compile XDroid360 with Trap Team portal imports
         env:
           SKYLANDS_XDROID_PORTAL_INTEGRATION: '1'
+          SKYLANDS_XDROID_HOST_CODEGEN: '1'
         run: |
           bash -n tools/skylands-xdroid360/build_upstream.sh
           bash tools/skylands-xdroid360/build_upstream.sh "$RUNNER_TEMP/skylands-xdroid-integrated"
