@@ -51,6 +51,19 @@
     "Trap Team XenonRecomp compatibility and generated context",
     "title-specific runtime hooks and native renderer shader inputs",
     "portal runtime ABI adaptation",
-    "measured game/work/install space and end-to-end profile validation"
-  ]
+    "measured game/work/install space and end-to-end profile validation",
+    "PAL/LATAM resource parity and title-update validation"
+  ],
+  "verified_editions": {
+    "PAL": {
+      "sha256": "f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35",
+      "code_load_address": "821A0000",
+      "page_table_sha256": "08c372fa42acfd04eb2d3ec047dfe92552e67c597d46f4f174673d2ee8c65687"
+    },
+    "LATAM": {
+      "sha256": "81459e26a7663697d2979e9340c399b5e564d76f23adc255bc76b5fdaae4342f",
+      "code_load_address": "821A0000",
+      "page_table_sha256": "08c372fa42acfd04eb2d3ec047dfe92552e67c597d46f4f174673d2ee8c65687"
+    }
+  }
 }

@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: skylands-xdroid360
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   baseline:
     runs-on: ubuntu-latest
