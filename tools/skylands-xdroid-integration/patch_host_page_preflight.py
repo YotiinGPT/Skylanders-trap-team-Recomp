@@ -86,12 +86,13 @@ def main():
             parser.error("provide --root or --self-test")
         return
     root = args.root.resolve()
+    runtime = root / "recomp"
     rev = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        ["git", "-C", str(runtime), "rev-parse", "HEAD"],
         check=True, capture_output=True, text=True,
     ).stdout.strip()
     if rev != PIN:
-        raise SystemExit(f"refusing unexpected runtime revision {rev}; expected {PIN}")
+        raise SystemExit(f"refusing unexpected runtime submodule revision {rev}; expected {PIN}")
     path = root / TARGET
     source = path.read_text(encoding="utf-8")
     patched, changed = patch_source(source)
