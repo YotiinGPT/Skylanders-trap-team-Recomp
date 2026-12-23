@@ -96,14 +96,14 @@ void PortalFigureStore::Save(
     const fs::path backup_dir =
         skylanders::portal::FigureBackupDir(canonical, figures_dir_);
     if (skylanders::portal::BackUpFigureFile(canonical, backup_dir).empty()) {
-      std::fprintf(stderr, "Skylands portal: could not back up figure in slot %d\\n", slot);
+      std::fprintf(stderr, "Skylands portal: could not back up figure in slot %d\n", slot);
       return;  // Never overwrite a figure when its first-write backup failed.
     }
     backed_up_.insert(key);
   }
 
   if (!skylanders::portal::SaveFigureFileAtomic(canonical, data)) {
-    std::fprintf(stderr, "Skylands portal: atomic figure save failed in slot %d\\n", slot);
+    std::fprintf(stderr, "Skylands portal: atomic figure save failed in slot %d\n", slot);
   }
 }
 
