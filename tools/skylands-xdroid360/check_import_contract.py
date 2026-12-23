@@ -17,7 +17,6 @@ assert p["game"]["title_ids"] == ["41560911"]
 assert p["source"]["formats"] == ["xiso"] and p["source"]["pick"] == "file"
 xex = p["inputs"]["xex"]
 assert xex["path"] == "${GAME}/game/default.xex"
-assert set(xex["sha256"]) == set(EXPECTED_EDITIONs.values()) if False else True
 editions = p["verified_editions"]
 assert set(editions) == set(EXPECTED_EDITIONS)
 for region, digest in EXPECTED_EDITIONS.items():

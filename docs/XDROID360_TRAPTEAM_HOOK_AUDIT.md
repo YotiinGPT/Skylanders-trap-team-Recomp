@@ -8,7 +8,7 @@ The public title-specific reference is [tsapZ/TrapTeamRecomp](https://github.com
 
 The public repository pins one `default.xex` SHA-256 in [docs/game/default.xex.sha256](https://github.com/tsapZ/TrapTeamRecomp/blob/de3d1982844fc2d484b2dd70df0e48a4bb9d6589/docs/game/default.xex.sha256): `f1d2373e4507e21cc371e6f22d02e909602a1b5bc4704896c3c099cc64002a35`. Its [code pin](https://github.com/tsapZ/TrapTeamRecomp/blob/de3d1982844fc2d484b2dd70df0e48a4bb9d6589/docs/game/default.xex.code) is load address `0x821A0000` with page-table SHA-256 `08c372fa42acfd04eb2d3ec047dfe92552e67c597d46f4f174673d2ee8c65687`.
 
-The local development-only import contract uses Title ID `41560911` and two owner-verified XEX hashes. It deliberately does not assign PAL/NTSC/LATAM labels to those hashes. Region and title-update support must be established from the private XEX, page table, resources and the selected update—not guessed from the title ID or filename.
+The local development-only import contract uses Title ID `41560911` and explicitly labels two verified XEX hashes as PAL and LATAM. Both are recorded against the same upstream code load address `0x821A0000` and page-table SHA-256 `08c372fa42acfd04eb2d3ec047dfe92552e67c597d46f4f174673d2ee8c65687`. The public upstream reference lists the PAL hash; the LATAM label comes from the local verified metadata. This establishes code identity, not full region-resource parity or title-update compatibility: those still require inspection of the owner's extracted disc resources and the selected update.
 
 ## Title-specific hook candidates
 
