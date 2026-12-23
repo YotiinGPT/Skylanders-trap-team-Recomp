@@ -8,6 +8,7 @@
 #include <string>
 
 #include "portal/figure_file.h"
+#include "portal/data_folder.h"
 
 int main() {
   namespace fs = std::filesystem;
@@ -28,6 +29,8 @@ int main() {
   std::error_code ec;
   fs::create_directories(figures, ec);
   if (ec) return 1;
+  if (skylanders::SharedBase(root / "Trap Team") != root) return 11;
+  if (skylanders::SharedBase(root / "trapteamrecomp") != root / "Skylanders") return 12;
 
   FigureData original{};
   original[0] = 0x11;

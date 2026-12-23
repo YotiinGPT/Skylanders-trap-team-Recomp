@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "kernel/function.h"
 #include "kernel/vfs.h"
+#include "portal/data_folder.h"
 #include "portal_boundary.h"
 #include "xam_noncontroller_abi.h"
 
@@ -15,7 +16,7 @@ PortalBoundary& portal() {
   // The first guest portal call occurs after VfsInit. Load existing figure dumps
   // from the same user-data root that owns this game's saves.
   static const bool initialized = [] {
-    if (!instance.InitializeFigures(dao::kernel::VfsUserRoot() / "Figures"))
+    if (!instance.InitializeFigures(skylanders::SharedBase(dao::kernel::VfsUserRoot().parent_path()) / "Figures"))
       LOGE("Skylands portal: figure store initialization failed");
     return true;
   }();

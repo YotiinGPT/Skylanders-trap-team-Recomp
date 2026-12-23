@@ -13,6 +13,7 @@ add_library(skylands-portal STATIC
   "${PORTAL_ROOT}/src/portal/g726.cpp"
   "${PORTAL_ROOT}/src/portal/audio.cpp"
   "${PORTAL_ROOT}/src/portal/figure_file.cpp"
+  "${PORTAL_ROOT}/src/portal/data_folder.cpp"
   figure_store.cpp
   portal_boundary.cpp)
 target_include_directories(skylands-portal PUBLIC "${PORTAL_ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
